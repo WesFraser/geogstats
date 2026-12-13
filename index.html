@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geography stats helper</title>
+<meta name="claude:search" content="A browser statistics package for geography students who use Excel. Load an .xls, .xlsx or CSV file, answer Yes / No / Not sure questions in a flowchart to choose the right test, and run 26 tests from t-tests and chi-square to nearest neighbour, Moran's I, location quotients and Gini, each with help on what data it needs. Like a simple SPSS or Excel Analysis ToolPak with a test-choosing guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0d1530,#e8ecf6);--mut:light-dark(#4d5878,#a3aecb);--band:#0b1f4b;--panel:light-dark(#ffffff,#0e1a3a);--line:light-dark(#d5dbea,#263457);--soft:light-dark(#eef1f8,#13204a);--acc:#e0115f;--acc2:light-dark(#b00d4b,#ff4d8d);--blue:light-dark(#1d4ed8,#7aa2ff);--ok:light-dark(#0b1f4b,#cdd6f0);--hl:light-dark(#fde3ee,#4a1030);--lo:light-dark(#e3ecff,#14285a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0 0 .4em}
+h2{font-size:clamp(24px,3.4vw,34px)}h3{font-size:19px}h4{font-size:15px;margin:1em 0 .3em}
+a{color:var(--blue)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+.band{background:var(--band);color:#fff}
+.top{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:22px}
+.brand h1{font-size:clamp(30px,4.6vw,48px);margin:0}.brand p{margin:.2em 0 0;color:#c8d2ee}
+.toggle{font:inherit;font-weight:500;background:transparent;color:#fff;border:2px solid #8fa3d8;border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+.toggle b{display:inline-block;margin-left:6px;padding:1px 10px;border-radius:999px;background:var(--acc)}
+.toggle[aria-pressed=false] b{background:#4a5b8c}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:18px}
+.tabs a{color:#dfe6fb;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px 10px 0 0;min-height:44px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.statusbar{background:var(--bg);border-bottom:1px solid var(--line)}.statusline{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:14px;padding-block:10px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--acc);flex:none}
+main{padding-block:22px 40px;min-height:70vh}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.loadgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px}
+.drop{display:grid;place-items:center;text-align:center;gap:4px;border:2px dashed var(--line);border-radius:12px;padding:28px 12px;cursor:pointer;background:var(--soft)}
+.drop.over,.drop:focus-within{border-color:var(--acc)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:20px;color:var(--acc2)}.drop span{color:var(--mut);font-size:14px}
+textarea,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+textarea{resize:vertical;margin-bottom:10px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.row .fld{flex:1 1 200px}
+#sample{margin-top:12px}
+.fld{display:grid;gap:4px;margin:0 0 12px;border:0;padding:0}.fld>span,.fld legend{font-weight:700;font-size:14px;padding:0}
+.fld small,.help small{color:var(--mut);font-size:13.5px}
+.btn,.btn2,.opt{font:inherit;font-weight:700;min-height:44px;padding:10px 20px;border-radius:10px;cursor:pointer;border:2px solid var(--band)}
+.btn{background:var(--band);color:#fff}:root .btn{border-color:var(--band)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{background:#2a4aa8;border-color:#2a4aa8}}
+:root[data-theme=dark] .btn{background:#2a4aa8;border-color:#2a4aa8}
+.btn2{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:hover{filter:brightness(1.15)}.btn2:hover{border-color:var(--acc)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.msg{margin:16px 0;padding:10px 14px;border-left:4px solid var(--band);background:var(--soft);border-radius:0 8px 8px 0}.msg:empty{display:none}
+.msg.bad,.err{border-left:4px solid var(--acc);background:var(--hl);padding:12px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.sub{font-size:22px;margin-top:26px}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.colcard{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:10px;padding:10px 12px;display:grid;gap:3px;background:var(--panel)}
+.colcard.k-category{border-left-color:#ffb400}.colcard.k-scale{border-left-color:#7c3aed}.colcard.k-discrete{border-left-color:#0ea5a5}
+.colcard b{overflow-wrap:anywhere}.colcard small{color:var(--mut)}
+.tag{font-size:13px;font-weight:700;color:var(--mut)}
+.preview{max-height:420px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{position:sticky;top:0;background:var(--soft);font-weight:700}
+.let{color:var(--mut);font-weight:500}.rn{color:var(--mut)}
+td.hl{background:var(--hl);font-weight:700}td.lo{background:var(--lo)}td.warn{background:var(--hl)}
+.muted{color:var(--mut);font-size:14px}
+/* flow */
+.flowgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:22px;align-items:start}
+@media(max-width:860px){.flowgrid{grid-template-columns:minmax(0,1fr)}}
+.qcard{background:var(--panel);border:1px solid var(--line);border-top:8px solid var(--band);border-radius:14px;padding:clamp(18px,3vw,34px);min-height:340px;outline:none}
+.qcard h2{font-size:clamp(24px,3.2vw,36px);max-width:30ch}
+.step{color:var(--mut);font-weight:700;margin:0 0 6px}
+.rec{color:var(--acc2);font-weight:700;margin:0}
+.yn{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.yn .btn{min-width:120px;font-size:18px}.yn .btn.no{background:var(--panel);color:var(--ink);border-color:var(--band)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .yn .btn.no{border-color:#7aa2ff}}
+.ns.on{border-color:var(--acc);color:var(--acc2)}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{text-align:left;background:var(--soft);border-color:transparent;color:var(--ink);font-weight:500;padding:14px 18px}
+.opt:hover{border-color:var(--acc)}
+.check{margin-top:22px;border-top:2px solid var(--line);padding-top:16px}
+.ckres{margin-top:14px;background:var(--soft);border-radius:10px;padding:12px 16px}.ckres p{margin:.4em 0}
+.sugg{font-size:17px}.sugg b{color:var(--acc2)}
+.needbox{background:var(--soft);border-radius:10px;padding:2px 16px 8px;margin-top:14px}
+.routebox{position:sticky;top:12px}
+.route{list-style:none;padding:0;margin:0;display:grid;gap:6px;counter-reset:s}
+.route li{counter-increment:s}
+.route button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;width:100%;padding:8px 10px 8px 38px;border-radius:8px;position:relative;min-height:44px}
+.route button::before{content:counter(s);position:absolute;left:8px;top:9px;width:22px;height:22px;border-radius:50%;background:var(--band);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700}
+.route button:hover,.route button:focus-visible{background:var(--soft)}
+.route span{font-size:13.5px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.route b{font-size:14px}
+/* run */
+.rungrid{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.rungrid{grid-template-columns:minmax(0,1fr)}.testlist{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px}}
+@media(min-width:901px){.testlist{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.testlist h3{font-size:13px;color:var(--mut);margin:14px 8px 4px;font-family:"Red Hat Text",system-ui,sans-serif}
+.tl{all:unset;box-sizing:border-box;display:block;width:100%;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14.5px;min-height:40px}
+.tl small{display:block;color:var(--mut);font-size:12.5px}
+.tl:hover,.tl:focus-visible{background:var(--soft)}.tl.on{background:var(--band);color:#fff}.tl.on small{color:#c8d2ee}
+.cat{color:var(--acc2);font-weight:700;margin:0 0 4px;font-size:14px}.what{font-size:17px;max-width:70ch}
+.helpbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 24px;background:var(--soft);border-radius:12px;padding:4px 18px 10px;margin:14px 0 18px}
+.helpbox ul,.tips ul{margin:0;padding-left:20px}.helpbox li{margin:3px 0}
+.lay{font-family:ui-monospace,Menlo,monospace;font-size:14px;margin:0}
+.tips{margin-top:12px}
+.form{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 18px}
+.form fieldset.fld{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 8px;min-height:40px;cursor:pointer;font-size:14.5px}
+.chip input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+.chip:has(input:checked){border-color:var(--band);background:var(--soft);font-weight:700}
+.runrow{display:flex;gap:14px;align-items:end;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.fld.sm{margin:0;flex:0 1 240px}
+.out{margin-top:22px}
+.verdict{background:var(--acc);color:#fff;border-radius:14px;padding:18px 22px;display:grid;gap:2px}
+.verdict.ns{background:var(--band)}
+.verdict span{font-size:14px;opacity:.9;font-weight:500}.verdict b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:clamp(20px,2.6vw,27px);line-height:1.2}
+.kstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:14px 0}
+.kstats div{border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid}
+.kstats span{font-size:13.5px;color:var(--mut)}.kstats b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:24px;overflow-wrap:anywhere}
+.resgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px;align-items:start}
+.chart{margin:0;border:1px solid var(--line);border-radius:12px;padding:10px}
+.chart svg{width:100%;height:auto;display:block}
+figcaption{font-size:13.5px;color:var(--mut);margin-top:6px}
+.interp h4:first-child{margin-top:0}.interp p{margin:.5em 0}
+blockquote{margin:0;border-left:4px solid var(--acc);padding:8px 14px;background:var(--soft);border-radius:0 8px 8px 0}
+.tbl{margin-top:22px}.tbl h4{margin-bottom:6px}
+details.tbl summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:44px}
+.scale{margin:6px 0 18px;max-width:560px}
+.track{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--acc),#c9cfe0 46.5%,var(--band))}
+.track i{position:absolute;top:-6px;width:4px;height:24px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
+.lbls{position:relative;height:22px;font-size:13px;color:var(--mut)}.lbls span{position:absolute;top:4px}.lbls span:first-child{left:0}.lbls span:nth-child(2){transform:translateX(-50%)}.lbls span:last-child{right:0}
+/* svg */
+svg text{font-family:"Red Hat Text",sans-serif;fill:var(--ink)}
+.tk{font-size:12px;fill:var(--mut)}.lab{font-size:13px;font-weight:700}
+.grid{stroke:var(--line);stroke-width:1}.axis{stroke:var(--mut);stroke-width:1.2}.zero{stroke:var(--mut);stroke-dasharray:4 4}
+.pt{fill:var(--band);fill-opacity:.85}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pt{fill:#7aa2ff}}:root[data-theme=dark] .pt{fill:#7aa2ff}
+.ptc,.k0{fill:var(--blue)}.pt2,.k1{fill:var(--acc)}.pt3,.k2{fill:#ffb400}.pt4,.k3{fill:#0ea5a5}
+.ln{fill:none;stroke:var(--blue);stroke-width:2.5}.ln2{fill:none;stroke:var(--acc);stroke-width:2.5}.ln3{fill:none;stroke:var(--mut);stroke-width:1.5;stroke-dasharray:5 4}
+.lnk{fill:var(--blue)}.ln2k{fill:var(--acc)}.ln3k{fill:var(--mut)}
+.bar{fill:var(--blue);fill-opacity:.85}.bar2{fill:var(--acc);fill-opacity:.8}.bar3{fill:#ffb400}.bar4{fill:#0ea5a5}
+.box{fill:var(--soft);stroke:var(--blue);stroke-width:1.5}.med{stroke:var(--acc);stroke-width:3}.mean{stroke:var(--ink);stroke-width:2}
+.ring{fill:none;stroke:var(--acc);stroke-width:2}.nnl{stroke:var(--acc);stroke-width:1.5;stroke-opacity:.7}.gap{fill:var(--acc);fill-opacity:.12}
+.sd0,.sd1,.sd2,.sd3{fill:none;stroke-width:2;stroke-dasharray:6 4}.sd0{stroke:var(--blue)}.sd1{stroke:var(--acc)}.sd2{stroke:#ffb400}.sd3{stroke:#0ea5a5}
+.mc0,.mc1,.mc2,.mc3{stroke-width:3.5}.mc0{stroke:var(--blue)}.mc1{stroke:var(--acc)}.mc2{stroke:#ffb400}.mc3{stroke:#0ea5a5}
+.nohelp .help{display:none!important}
+.foot{color:var(--mut);font-size:13.5px;border-top:1px solid var(--line);padding-block:18px 30px}
+@media(max-width:600px){table{font-size:13px}.tabs a{padding:10px 12px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <div class="brand"><h1>Geography stats helper</h1><p>Choose the right test, check your data, get a result you can write up.</p></div>
+    <button id="helpBtn" class="toggle" aria-pressed="true" title="Show or hide the help notes">Help prompts <b>On</b></button>
+  </div>
+  <nav class="wrap tabs" aria-label="Sections"><a href="#data">1 · Your data</a><a href="#choose">2 · Choose a test</a><a href="#run">3 · Run a test</a></nav>
+  <div class="statusbar"><div class="wrap statusline"><span class="dot"></span><span id="status">Loading…</span></div></div>
+</header>
+
+<main>
+<section id="v-data" class="view wrap" hidden>
+  <div class="loadgrid">
+    <div class="panel">
+      <h2>Load your data</h2>
+      <label id="drop" class="drop"><input id="file" type="file" accept=".xls,.xlsx,.xlsm,.xlsb,.ods,.csv,.tsv,.txt"><b>Choose an Excel file</b><span>or drag it here · .xls, .xlsx, .csv</span></label>
+      <p class="muted" id="xlsState">Loading the Excel reader…</p>
+      <div id="sheetRow" class="row" hidden><label class="fld"><span>Sheet</span><select id="sheetSel"></select></label></div>
+      <div id="optRow" class="row" hidden>
+        <label class="fld"><span>Headings</span><select id="headSel"><option value="auto">Detect automatically</option><option value="yes">First used row holds headings</option><option value="no">No headings</option></select></label>
+        <label class="fld"><span>Headings are in row (blank = first used row)</span><input id="hdrRow" type="number" min="1" step="1" inputmode="numeric"></label>
+      </div>
+      <select id="sample" aria-label="Sample datasets"></select>
+    </div>
+    <div class="panel">
+      <h2>Or paste from Excel</h2>
+      <textarea id="paste" rows="6" placeholder="Select the cells in Excel (include the headings), copy, and paste here."></textarea>
+      <button class="btn" id="pasteGo">Use pasted data</button>
+      <div class="help tips"><h4>Setting out your sheet</h4><ul><li>One column per variable, with a short heading at the top (e.g. <i>Width_m</i>).</li><li>One row per site, person or observation.</li><li>Numbers only in data cells: no units like “12 m”, no merged cells.</li><li>Leave genuinely missing values blank, not 0.</li><li>Blank rows above the headings, and extra tables elsewhere on the sheet, are fine: blank rows and columns are skipped.</li></ul></div>
+    </div>
+  </div>
+  <p id="dataMsg" class="msg" role="status"></p>
+  <h2 class="sub">Columns</h2>
+  <p class="help">Each column is classified so you can see what kind of data it holds. Continuous data have decimals; whole numbers on a short scale (e.g. 1–5) are treated as scores; text is categories.</p>
+  <div id="cols" class="cols"></div>
+  <h2 class="sub">Preview</h2>
+  <div id="preview" class="scroll preview"></div>
+</section>
+
+<section id="v-choose" class="view wrap" hidden>
+  <div class="flowgrid">
+    <div id="qcard" class="qcard" tabindex="-1" aria-live="polite"></div>
+    <aside class="routebox"><h3>Your route</h3><ol id="route" class="route"></ol><p class="help">Not sure about an answer? Choose <b>Not sure</b> and the helper will check the data you have loaded.</p></aside>
+  </div>
+</section>
+
+<section id="v-run" class="view wrap" hidden>
+  <div class="rungrid">
+    <nav id="testList" class="testlist" aria-label="Tests"></nav>
+    <div class="testmain">
+      <div id="testHead"></div>
+      <div id="testHelp" class="help helpbox"></div>
+      <div class="panel">
+        <div id="form" class="form"></div>
+        <div class="runrow"><label class="fld sm"><span>Significance level</span><select id="alpha"><option value="0.05">0.05 (95% confidence)</option><option value="0.01">0.01 (99%)</option><option value="0.1">0.10 (90%)</option></select></label><button class="btn" id="runBtn">Run test</button></div>
+      </div>
+      <div id="out" class="out" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="wrap foot"><p>Runs entirely in your browser: your data are not uploaded anywhere. Calculations follow standard methods and were checked against SciPy and statsmodels. Help notes can be switched off with the button at the top; the setting is remembered in this browser.</p></footer>
+<script>
+// ---------- Statistics library (pure functions, no DOM) ----------
+const S = (() => {
+  const sum = a => a.reduce((s, v) => s + v, 0);
+  const mean = a => sum(a) / a.length;
+  const sq = x => x * x;
+  const devsq = a => { const m = mean(a); return sum(a.map(v => sq(v - m))); };
+  const variance = a => devsq(a) / (a.length - 1);
+  const sd = a => Math.sqrt(variance(a));
+  const sorted = a => a.slice().sort((x, y) => x - y);
+  function median(a) { const s = sorted(a), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }
+  // Excel QUARTILE.INC / PERCENTILE.INC
+  function pctInc(a, p) { const s = sorted(a), h = (s.length - 1) * p, lo = Math.floor(h); return lo + 1 < s.length ? s[lo] + (h - lo) * (s[lo + 1] - s[lo]) : s[lo]; }
+  // Excel SKEW and KURT
+  function skew(a) { const n = a.length, m = mean(a), s = sd(a); return n / ((n - 1) * (n - 2)) * sum(a.map(v => ((v - m) / s) ** 3)); }
+  function kurt(a) { const n = a.length, m = mean(a), s = sd(a); return n * (n + 1) / ((n - 1) * (n - 2) * (n - 3)) * sum(a.map(v => ((v - m) / s) ** 4)) - 3 * sq(n - 1) / ((n - 2) * (n - 3)); }
+  function modes(a) { const c = new Map(); a.forEach(v => c.set(v, (c.get(v) || 0) + 1)); const mx = Math.max(...c.values()); if (mx < 2) return []; return [...c].filter(e => e[1] === mx).map(e => e[0]).sort((x, y) => x - y); }
+
+  // average ranks (1 = smallest), with tie info
+  function rank(a) {
+    const idx = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]);
+    const r = new Array(a.length), ties = [];
+    for (let i = 0; i < idx.length;) {
+      let j = i; while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
+      const rr = (i + j) / 2 + 1; for (let k = i; k <= j; k++) r[idx[k][1]] = rr;
+      if (j > i) ties.push(j - i + 1); i = j + 1;
+    }
+    return { r, ties };
+  }
+
+  // ---- special functions ----
+  function lgamma(x) {
+    const c = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+    x -= 1; let a = 0.99999999999980993; const t = x + 7.5;
+    for (let i = 0; i < 8; i++) a += c[i] / (x + i + 1);
+    return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+  // regularised lower incomplete gamma P(a,x)
+  function gammp(a, x) {
+    if (x <= 0) return 0;
+    if (x < a + 1) { let ap = a, del = 1 / a, s = del; for (let n = 0; n < 1000; n++) { ap++; del *= x / ap; s += del; if (Math.abs(del) < Math.abs(s) * 1e-16) break; } return s * Math.exp(-x + a * Math.log(x) - lgamma(a)); }
+    return 1 - gammq(a, x);
+  }
+  function gammq(a, x) {
+    if (x < a + 1) return 1 - gammp(a, x);
+    let b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
+    for (let i = 1; i < 1000; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-16) break; }
+    return Math.exp(-x + a * Math.log(x) - lgamma(a)) * h;
+  }
+  function betacf(a, b, x) {
+    const qab = a + b, qap = a + 1, qam = a - 1; let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-300) d = 1e-300; d = 1 / d; let h = d;
+    for (let m = 1; m <= 1000; m++) {
+      const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del;
+      if (Math.abs(del - 1) < 1e-16) break;
+    }
+    return h;
+  }
+  function ibeta(x, a, b) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+  // distributions
+  const normCdf = z => z < 0 ? 0.5 * gammq(0.5, z * z / 2) : 1 - 0.5 * gammq(0.5, z * z / 2);
+  const normUpper = z => 1 - normCdf(z) > 1e-8 ? 1 - normCdf(z) : (z > 0 ? 0.5 * gammq(0.5, z * z / 2) : 1 - 0.5 * gammq(0.5, z * z / 2));
+  const normP2 = z => gammq(0.5, z * z / 2); // two-tailed
+  function normInv(p) {
+    const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239],
+      b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1],
+      c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783],
+      d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+    let x; const pl = 0.02425;
+    if (p < pl) { const q = Math.sqrt(-2 * Math.log(p)); x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    else if (p <= 1 - pl) { const q = p - 0.5, r = q * q; x = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); }
+    else { const q = Math.sqrt(-2 * Math.log(1 - p)); x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    const e = normCdf(x) - p, u = e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2); return x - u / (1 + x * u / 2);
+  }
+  const tP2 = (t, df) => ibeta(df / (df + t * t), df / 2, 0.5); // two-tailed
+  const tCdf = (t, df) => t >= 0 ? 1 - tP2(t, df) / 2 : tP2(t, df) / 2;
+  const fUpper = (f, d1, d2) => f <= 0 ? 1 : ibeta(d2 / (d2 + d1 * f), d2 / 2, d1 / 2);
+  const chiUpper = (x, k) => x <= 0 ? 1 : gammq(k / 2, x / 2);
+  function invert(cdf, p, lo, hi) { // cdf increasing
+    while (cdf(hi) < p) hi *= 2;
+    for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (cdf(m) < p) lo = m; else hi = m; if (hi - lo < 1e-12 * Math.max(1, hi)) break; }
+    return (lo + hi) / 2;
+  }
+  const tInv = (p, df) => p === 0.5 ? 0 : p > 0.5 ? invert(t => tCdf(t, df), p, 0, 10) : -invert(t => tCdf(t, df), 1 - p, 0, 10); // quantile
+  const chiInv = (p, k) => invert(x => 1 - chiUpper(x, k), p, 0, Math.max(10, 3 * k));
+  const fInv = (p, d1, d2) => invert(x => 1 - fUpper(x, d1, d2), p, 0, 10);
+
+  // ---- Shapiro-Wilk (Royston 1995, AS R94) ----
+  function shapiro(xin) {
+    const x = sorted(xin), n = x.length;
+    if (n < 3) return null;
+    if (x[n - 1] - x[0] < 1e-12) return null;
+    const poly = (c, v) => c.reduce((s, ci, i) => s + ci * v ** i, 0);
+    const nn2 = Math.floor(n / 2), a = new Array(nn2);
+    if (n === 3) a[0] = Math.SQRT1_2;
+    else {
+      const m = []; let summ2 = 0;
+      for (let i = 1; i <= nn2; i++) { m[i - 1] = normInv((i - 0.375) / (n + 0.25)); summ2 += m[i - 1] ** 2; }
+      summ2 *= 2; const ssumm2 = Math.sqrt(summ2), rsn = 1 / Math.sqrt(n);
+      const a1 = poly([0, 0.221157, -0.147981, -2.071190, 4.434685, -2.706056], rsn) - m[0] / ssumm2;
+      let i1, fac;
+      if (n > 5) { i1 = 3; const a2 = -m[1] / ssumm2 + poly([0, 0.042981, -0.293762, -1.752461, 5.682633, -3.582633], rsn); fac = Math.sqrt((summ2 - 2 * m[0] ** 2 - 2 * m[1] ** 2) / (1 - 2 * a1 ** 2 - 2 * a2 ** 2)); a[1] = a2; }
+      else { i1 = 2; fac = Math.sqrt((summ2 - 2 * m[0] ** 2) / (1 - 2 * a1 ** 2)); }
+      a[0] = a1; for (let i = i1; i <= nn2; i++) a[i - 1] = -m[i - 1] / fac;
+    }
+    let num = 0; for (let i = 0; i < nn2; i++) num += a[i] * (x[n - 1 - i] - x[i]);
+    let w = num * num / devsq(x); if (w > 1) w = 1;
+    let p;
+    if (n === 3) p = Math.max(0, 6 / Math.PI * (Math.asin(Math.sqrt(w)) - Math.asin(Math.sqrt(0.75))));
+    else {
+      const w1 = Math.log(1 - w); let y, mu, sg;
+      if (n <= 11) { const g = -2.273 + 0.459 * n; if (w1 >= g) return { W: w, p: 1e-99 }; y = -Math.log(g - w1); mu = poly([0.5440, -0.39978, 0.025054, -6.714e-4], n); sg = Math.exp(poly([1.3822, -0.77857, 0.062767, -0.0020322], n)); }
+      else { const xx = Math.log(n); y = w1; mu = poly([-1.5861, -0.31082, -0.083751, 0.0038915], xx); sg = Math.exp(poly([-0.4803, -0.082676, 0.0030302], xx)); }
+      p = 1 - normCdf((y - mu) / sg);
+    }
+    return { W: w, p };
+  }
+
+  // ---- descriptive ----
+  function describe(a, conf = 0.95) {
+    const n = a.length, m = mean(a), s = n > 1 ? sd(a) : NaN, se = s / Math.sqrt(n);
+    const tc = n > 1 ? tInv(1 - (1 - conf) / 2, n - 1) : NaN;
+    return { n, mean: m, median: median(a), modes: modes(a), min: Math.min(...a), max: Math.max(...a), range: Math.max(...a) - Math.min(...a), q1: pctInc(a, 0.25), q3: pctInc(a, 0.75), iqr: pctInc(a, 0.75) - pctInc(a, 0.25), sd: s, variance: s * s, se, cv: s / m * 100, skew: n > 2 ? skew(a) : NaN, kurt: n > 3 ? kurt(a) : NaN, sum: sum(a), tcrit: tc, ciHalf: tc * se, ciLo: m - tc * se, ciHi: m + tc * se, conf };
+  }
+
+  // ---- t-tests ----
+  function ttestInd(a, b) {
+    const n1 = a.length, n2 = b.length, m1 = mean(a), m2 = mean(b), v1 = variance(a), v2 = variance(b);
+    const df = n1 + n2 - 2, sp2 = ((n1 - 1) * v1 + (n2 - 1) * v2) / df, se = Math.sqrt(sp2 * (1 / n1 + 1 / n2)), t = (m1 - m2) / se;
+    const sew = Math.sqrt(v1 / n1 + v2 / n2), tw = (m1 - m2) / sew, dfw = sq(v1 / n1 + v2 / n2) / (sq(v1 / n1) / (n1 - 1) + sq(v2 / n2) / (n2 - 1));
+    const d = (m1 - m2) / Math.sqrt(sp2);
+    const F = v1 >= v2 ? v1 / v2 : v2 / v1, fd1 = v1 >= v2 ? n1 - 1 : n2 - 1, fd2 = v1 >= v2 ? n2 - 1 : n1 - 1;
+    return { n1, n2, m1, m2, sd1: Math.sqrt(v1), sd2: Math.sqrt(v2), diff: m1 - m2, student: { t, df, p: tP2(t, df), se }, welch: { t: tw, df: dfw, p: tP2(tw, dfw), se: sew }, d, F, fd1, fd2, fP: Math.min(1, 2 * fUpper(F, fd1, fd2)) };
+  }
+  function ttestPaired(a, b) {
+    const d = a.map((v, i) => v - b[i]), n = d.length, md = mean(d), s = sd(d), se = s / Math.sqrt(n), t = md / se;
+    return { n, m1: mean(a), m2: mean(b), meanDiff: md, sdDiff: s, se, t, df: n - 1, p: tP2(t, n - 1), d: md / s, diffs: d };
+  }
+  function ttestOne(a, mu) { const n = a.length, m = mean(a), s = sd(a), se = s / Math.sqrt(n), t = (m - mu) / se; return { n, mean: m, sd: s, se, t, df: n - 1, p: tP2(t, n - 1), d: (m - mu) / s }; }
+
+  // Levene (Brown-Forsythe, median-centred)
+  function levene(groups) {
+    const z = groups.map(g => { const md = median(g); return g.map(v => Math.abs(v - md)); });
+    const r = anova(z); return { W: r.F, df1: r.dfb, df2: r.dfw, p: r.p };
+  }
+
+  // ---- Mann-Whitney U ----
+  function mannWhitney(a, b) {
+    const n1 = a.length, n2 = b.length, N = n1 + n2, { r, ties } = rank(a.concat(b));
+    const R1 = sum(r.slice(0, n1)), R2 = sum(r.slice(n1));
+    const U1 = R1 - n1 * (n1 + 1) / 2, U2 = n1 * n2 - U1, U = Math.min(U1, U2), mu = n1 * n2 / 2;
+    const tc = sum(ties.map(t => t ** 3 - t));
+    const sig = Math.sqrt(n1 * n2 / 12 * ((N + 1) - tc / (N * (N - 1))));
+    const zabs = sig > 0 ? Math.max(0, Math.abs(U1 - mu) - 0.5) / sig : NaN, zr = sig > 0 ? (U1 - mu) / sig : NaN;
+    let pExact = null;
+    if (!ties.length && n1 * n2 <= 2500 && N <= 60) { // exact distribution of U by counting
+      const f = uDist(n1, n2), tot = f.reduce((s, v) => s + v, 0); let c = 0; for (let u = 0; u <= U; u++) c += f[u];
+      pExact = Math.min(1, 2 * c / tot);
+    }
+    return { n1, n2, R1, R2, U1, U2, U, z: -zabs, p: normP2(zabs), pExact, ties: ties.length, mdn1: median(a), mdn2: median(b), rEffect: Math.abs(zr) / Math.sqrt(N) };
+  }
+  function uDist(m, n) { // frequencies of U for sizes m,n
+    let prev = []; // dp[i][j] arrays
+    const memo = new Map();
+    function f(m, n) { const k = m + ',' + n; if (memo.has(k)) return memo.get(k); let r; if (m === 0 || n === 0) r = [1]; else { const a = f(m - 1, n), b = f(m, n - 1); r = new Array(m * n + 1).fill(0); b.forEach((v, i) => r[i] += v); a.forEach((v, i) => r[i + n] += v); } memo.set(k, r); return r; }
+    return f(m, n);
+  }
+
+  function uCrit(n1, n2, alpha) { const f = uDist(n1, n2), tot = f.reduce((s, v) => s + v, 0); let c = 0, u = -1; for (let k = 0; k < f.length; k++) { c += f[k]; if (2 * c / tot <= alpha) u = k; else break; } return u < 0 ? null : u; }
+  function wCrit(n, alpha) { const N = n * (n + 1) / 2; const f = new Array(N + 1).fill(0); f[0] = 1; for (let k = 1; k <= n; k++) for (let s = N; s >= k; s--) f[s] += f[s - k]; const tot = 2 ** n; let c = 0, t = -1; for (let k = 0; k <= N; k++) { c += f[k]; if (2 * c / tot <= alpha) t = k; else break; } return t < 0 ? null : t; }
+  // ---- Wilcoxon signed-rank ----
+  function wilcoxon(a, b) {
+    const d0 = a.map((v, i) => v - b[i]), zeros = d0.filter(v => v === 0).length, d = d0.filter(v => v !== 0), n = d.length;
+    const { r, ties } = rank(d.map(Math.abs));
+    const Wp = sum(r.filter((_, i) => d[i] > 0)), Wm = sum(r.filter((_, i) => d[i] < 0)), T = Math.min(Wp, Wm);
+    const mu = n * (n + 1) / 4, v = n * (n + 1) * (2 * n + 1) / 24 - sum(ties.map(t => t ** 3 - t)) / 48, sig = Math.sqrt(v);
+    const z = sig > 0 ? Math.max(0, Math.abs(T - mu) - 0.5) / sig : NaN;
+    let pExact = null;
+    if (!ties.length && n <= 50 && n > 0) { const N = n * (n + 1) / 2; let f = new Array(N + 1).fill(0); f[0] = 1; for (let k = 1; k <= n; k++) for (let s = N; s >= k; s--) f[s] += f[s - k]; const tot = 2 ** n; let c = 0; for (let s = 0; s <= T; s++) c += f[s]; pExact = Math.min(1, 2 * c / tot); }
+    return { n, zeros, Wp, Wm, T, z: -z, p: normP2(z), pExact, ties: ties.length, mdnDiff: median(d0), rEffect: z / Math.sqrt(n) };
+  }
+
+  // ---- ANOVA ----
+  function anova(groups) {
+    const all = groups.flat(), N = all.length, k = groups.length, gm = mean(all);
+    const ssb = sum(groups.map(g => g.length * sq(mean(g) - gm))), ssw = sum(groups.map(devsq));
+    const dfb = k - 1, dfw = N - k, msb = ssb / dfb, msw = ssw / dfw, F = msb / msw;
+    return { k, N, ssb, ssw, sst: ssb + ssw, dfb, dfw, msb, msw, F, p: fUpper(F, dfb, dfw), eta2: ssb / (ssb + ssw), means: groups.map(mean), ns: groups.map(g => g.length), sds: groups.map(g => g.length > 1 ? sd(g) : NaN) };
+  }
+  function pairwiseBonf(groups, msw, dfw) {
+    const out = [], k = groups.length, m = k * (k - 1) / 2;
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
+      const d = mean(groups[i]) - mean(groups[j]), se = Math.sqrt(msw * (1 / groups[i].length + 1 / groups[j].length)), t = d / se, p = tP2(t, dfw);
+      out.push({ i, j, diff: d, t, p, pAdj: Math.min(1, p * m) });
+    }
+    return out;
+  }
+
+  // ---- Kruskal-Wallis ----
+  function kruskal(groups) {
+    const all = groups.flat(), N = all.length, k = groups.length, { r, ties } = rank(all);
+    let off = 0, H = 0; const Rs = [];
+    groups.forEach(g => { const R = sum(r.slice(off, off + g.length)); Rs.push(R); H += R * R / g.length; off += g.length; });
+    H = 12 / (N * (N + 1)) * H - 3 * (N + 1);
+    const C = 1 - sum(ties.map(t => t ** 3 - t)) / (N ** 3 - N), Hc = H / C;
+    return { H: Hc, Hraw: H, df: k - 1, p: chiUpper(Hc, k - 1), N, k, Rs, meanRanks: Rs.map((R, i) => R / groups[i].length), medians: groups.map(median), ns: groups.map(g => g.length), eps2: Hc / (N - 1) };
+  }
+  // Dunn post-hoc with Bonferroni
+  function dunn(groups) {
+    const all = groups.flat(), N = all.length, { r, ties } = rank(all), k = groups.length, m = k * (k - 1) / 2;
+    const tc = sum(ties.map(t => t ** 3 - t)); let off = 0; const mr = groups.map(g => { const v = mean(r.slice(off, off + g.length)); off += g.length; return v; });
+    const out = [];
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) { const se = Math.sqrt((N * (N + 1) / 12 - tc / (12 * (N - 1))) * (1 / groups[i].length + 1 / groups[j].length)), z = (mr[i] - mr[j]) / se, p = normP2(z); out.push({ i, j, z, p, pAdj: Math.min(1, p * m) }); }
+    return out;
+  }
+
+  // ---- Friedman (rows = blocks/sites, cols = conditions) ----
+  function friedman(rows) {
+    const n = rows.length, k = rows[0].length; const R = new Array(k).fill(0); let tc = 0;
+    rows.forEach(row => { const { r, ties } = rank(row); r.forEach((v, j) => R[j] += v); tc += sum(ties.map(t => t ** 3 - t)); });
+    let Q = 12 / (n * k * (k + 1)) * sum(R.map(v => v * v)) - 3 * n * (k + 1);
+    const c = 1 - tc / (n * k * (k * k - 1)); Q /= c;
+    return { Q, df: k - 1, p: chiUpper(Q, k - 1), n, k, R, meanRanks: R.map(v => v / n), W: Q / (n * (k - 1)) };
+  }
+
+  // ---- chi-square ----
+  function chiGof(obs, exp) {
+    const N = sum(obs); let e = exp && exp.length ? exp.slice() : obs.map(() => 1); const se = sum(e); e = e.map(v => v / se * N);
+    const parts = obs.map((o, i) => sq(o - e[i]) / e[i]), chi = sum(parts), df = obs.length - 1;
+    return { chi, df, p: chiUpper(chi, df), exp: e, parts, N, small: e.filter(v => v < 5).length };
+  }
+  function chiAssoc(tab) {
+    const R = tab.length, C = tab[0].length, rs = tab.map(sum), cs = tab[0].map((_, j) => sum(tab.map(r => r[j]))), N = sum(rs);
+    const E = tab.map((r, i) => r.map((_, j) => rs[i] * cs[j] / N));
+    let chi = 0, chiY = 0; tab.forEach((r, i) => r.forEach((o, j) => { chi += sq(o - E[i][j]) / E[i][j]; chiY += sq(Math.max(0, Math.abs(o - E[i][j]) - 0.5)) / E[i][j]; }));
+    const df = (R - 1) * (C - 1), flat = E.flat();
+    return { chi, df, p: chiUpper(chi, df), E, N, rs, cs, V: Math.sqrt(chi / (N * Math.min(R - 1, C - 1))), small: flat.filter(v => v < 5).length, cells: flat.length, minE: Math.min(...flat), yates: R === 2 && C === 2 ? { chi: chiY, p: chiUpper(chiY, 1) } : null, resid: tab.map((r, i) => r.map((o, j) => (o - E[i][j]) / Math.sqrt(E[i][j]))) };
+  }
+  function fisher(t) {
+    const [[a, b], [c, d]] = t, r1 = a + b, r2 = c + d, c1 = a + c, N = r1 + r2;
+    const lf = x => lgamma(x + 1), lp = x => lf(r1) + lf(r2) + lf(c1) + lf(N - c1) - lf(N) - lf(x) - lf(r1 - x) - lf(c1 - x) - lf(r2 - c1 + x);
+    const lo = Math.max(0, c1 - r2), hi = Math.min(r1, c1), pobs = Math.exp(lp(a)); let p = 0;
+    for (let x = lo; x <= hi; x++) { const px = Math.exp(lp(x)); if (px <= pobs * (1 + 1e-7)) p += px; }
+    return { p: Math.min(1, p), oddsRatio: (a * d) / (b * c) };
+  }
+
+  // ---- correlation & regression ----
+  function pearson(x, y) {
+    const n = x.length, mx = mean(x), my = mean(y); let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += sq(x[i] - mx); syy += sq(y[i] - my); }
+    const r = sxy / Math.sqrt(sxx * syy), df = n - 2, t = r * Math.sqrt(df / (1 - r * r));
+    const zf = Math.atanh(r), se = 1 / Math.sqrt(n - 3), zc = normInv(0.975);
+    return { n, r, r2: r * r, t, df, p: Math.abs(r) >= 1 ? 0 : tP2(t, df), ciLo: Math.tanh(zf - zc * se), ciHi: Math.tanh(zf + zc * se), tcrit: tInv(0.975, df), rcrit: tInv(0.975, df) / Math.sqrt(df + sq(tInv(0.975, df))) };
+  }
+  function spearman(x, y) {
+    const rx = rank(x), ry = rank(y), pr = pearson(rx.r, ry.r), n = x.length;
+    const d2 = sum(rx.r.map((v, i) => sq(v - ry.r[i])));
+    return { n, rho: pr.r, t: pr.t, df: pr.df, p: pr.p, d2, rhoSimple: 1 - 6 * d2 / (n ** 3 - n), ties: rx.ties.length + ry.ties.length, rx: rx.r, ry: ry.r };
+  }
+  function linreg(x, y) {
+    const n = x.length, mx = mean(x), my = mean(y); let sxy = 0, sxx = 0;
+    for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += sq(x[i] - mx); }
+    const b = sxy / sxx, a = my - b * mx, fit = x.map(v => a + b * v), res = y.map((v, i) => v - fit[i]);
+    const sse = sum(res.map(sq)), sst = devsq(y), df = n - 2, s = Math.sqrt(sse / df), seb = s / Math.sqrt(sxx), sea = s * Math.sqrt(1 / n + mx * mx / sxx);
+    const tb = b / seb, ta = a / sea, r2 = 1 - sse / sst, F = (sst - sse) / (sse / df);
+    return { n, a, b, sea, seb, ta, tb, pa: tP2(ta, df), pb: tP2(tb, df), r2, r: Math.sign(b) * Math.sqrt(r2), F, pF: fUpper(F, 1, df), df, s, fit, res, stdRes: res.map(v => v / s), tcrit: tInv(0.975, df) };
+  }
+  function invMat(A) {
+    const n = A.length, M = A.map((r, i) => r.concat(A.map((_, j) => i === j ? 1 : 0)));
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      if (Math.abs(M[p][c]) < 1e-12) return null; [M[c], M[p]] = [M[p], M[c]];
+      const d = M[c][c]; for (let j = 0; j < 2 * n; j++) M[c][j] /= d;
+      for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[c][j]; }
+    }
+    return M.map(r => r.slice(n));
+  }
+  function mlr(Xcols, y) {
+    const n = y.length, k = Xcols.length, X = y.map((_, i) => [1].concat(Xcols.map(c => c[i])));
+    const XtX = Array.from({ length: k + 1 }, (_, a) => Array.from({ length: k + 1 }, (_, b) => sum(X.map(r => r[a] * r[b]))));
+    const inv = invMat(XtX); if (!inv) return null;
+    const Xty = Array.from({ length: k + 1 }, (_, a) => sum(X.map((r, i) => r[a] * y[i])));
+    const beta = inv.map(r => sum(r.map((v, j) => v * Xty[j])));
+    const fit = X.map(r => sum(r.map((v, j) => v * beta[j]))), res = y.map((v, i) => v - fit[i]);
+    const sse = sum(res.map(sq)), sst = devsq(y), df = n - k - 1, mse = sse / df, s = Math.sqrt(mse);
+    const se = inv.map((r, i) => Math.sqrt(r[i] * mse)), t = beta.map((b, i) => b / se[i]), p = t.map(v => tP2(v, df));
+    const r2 = 1 - sse / sst, adj = 1 - (1 - r2) * (n - 1) / df, F = ((sst - sse) / k) / mse;
+    const vif = Xcols.map((c, j) => { if (k < 2) return 1; const others = Xcols.filter((_, m) => m !== j), r = mlrR2(others, c); return 1 / (1 - r); });
+    return { n, k, beta, se, t, p, r2, adj, F, dfm: k, df, pF: fUpper(F, k, df), s, fit, res, stdRes: res.map(v => v / s), vif, tcrit: tInv(0.975, df) };
+  }
+  function mlrR2(Xcols, y) { const n = y.length, k = Xcols.length, X = y.map((_, i) => [1].concat(Xcols.map(c => c[i]))); const XtX = Array.from({ length: k + 1 }, (_, a) => Array.from({ length: k + 1 }, (_, b) => sum(X.map(r => r[a] * r[b])))); const inv = invMat(XtX); if (!inv) return 1; const Xty = Array.from({ length: k + 1 }, (_, a) => sum(X.map((r, i) => r[a] * y[i]))); const beta = inv.map(r => sum(r.map((v, j) => v * Xty[j]))); const sse = sum(y.map((v, i) => sq(v - sum(X[i].map((x, j) => x * beta[j]))))); return 1 - sse / devsq(y); }
+
+  // ---- time series ----
+  function mannKendall(y, tm) {
+    const n = y.length; let S = 0; const slopes = [];
+    for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++) { S += Math.sign(y[j] - y[i]); const dt = tm[j] - tm[i]; if (dt !== 0) slopes.push((y[j] - y[i]) / dt); }
+    const { ties } = rank(y), v = (n * (n - 1) * (2 * n + 5) - sum(ties.map(t => t * (t - 1) * (2 * t + 5)))) / 18;
+    const z = S > 0 ? (S - 1) / Math.sqrt(v) : S < 0 ? (S + 1) / Math.sqrt(v) : 0;
+    const sen = median(slopes), icpt = median(y.map((v, i) => v - sen * tm[i]));
+    return { n, S, varS: v, z, p: normP2(z), tau: S / (n * (n - 1) / 2), sen, intercept: icpt };
+  }
+  function movingAvg(y, w, centred) {
+    return y.map((_, i) => { let lo, hi; if (centred) { const h = (w - 1) / 2; lo = i - h; hi = i + h; } else { lo = i - w + 1; hi = i; } if (lo < 0 || hi >= y.length) return null; return mean(y.slice(lo, hi + 1)); });
+  }
+
+  // ---- spatial ----
+  function nnFromXY(x, y) { return x.map((xi, i) => { let m = Infinity; for (let j = 0; j < x.length; j++) if (j !== i) m = Math.min(m, Math.hypot(xi - x[j], y[i] - y[j])); return m; }); }
+  function nearestNeighbour(d, area) {
+    const n = d.length, dobs = mean(d), dexp = 0.5 / Math.sqrt(n / area), Rn = dobs / dexp, se = 0.26136 / Math.sqrt(n * n / area), z = (dobs - dexp) / se;
+    return { n, area, dobs, dexp, Rn, se, z, p: normP2(z) };
+  }
+  function quadrat(c) { const n = c.length, m = mean(c), v = variance(c), vmr = v / m, chi = (n - 1) * vmr, df = n - 1, up = chiUpper(chi, df); return { n, total: sum(c), mean: m, variance: v, vmr, chi, df, p: Math.min(1, 2 * Math.min(up, 1 - up)), pUpper: up, lo: chiInv(0.025, df), hi: chiInv(0.975, df) }; }
+  function meanCentre(x, y, w) {
+    w = w || x.map(() => 1); const W = sum(w), mx = sum(x.map((v, i) => v * w[i])) / W, my = sum(y.map((v, i) => v * w[i])) / W;
+    const sdist = Math.sqrt(sum(x.map((v, i) => w[i] * (sq(v - mx) + sq(y[i] - my)))) / W);
+    return { n: x.length, W, mx, my, sdist };
+  }
+  function moran(v, Wm) {
+    const n = v.length, m = mean(v), z = v.map(a => a - m), m2 = sum(z.map(sq));
+    let S0 = 0, num = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { S0 += Wm[i][j]; num += Wm[i][j] * z[i] * z[j]; }
+    const I = n / S0 * num / m2, EI = -1 / (n - 1);
+    let S1 = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) S1 += sq(Wm[i][j] + Wm[j][i]); S1 /= 2;
+    let S2 = 0; for (let i = 0; i < n; i++) { let r = 0, c = 0; for (let j = 0; j < n; j++) { r += Wm[i][j]; c += Wm[j][i]; } S2 += sq(r + c); }
+    const VI = (n * n * S1 - n * S2 + 3 * S0 * S0) / ((n * n - 1) * S0 * S0) - EI * EI, zz = (I - EI) / Math.sqrt(VI);
+    const lag = Wm.map(r => { const k = sum(r); return k ? sum(r.map((w, j) => w * z[j])) / k : 0; });
+    const isolated = Wm.map((r, i) => sum(r) === 0 ? i : -1).filter(i => i >= 0);
+    return { n, I, EI, VI, z: zz, p: normP2(zz), S0, S1, S2, zdev: z, lag, isolated };
+  }
+  function locationQuotient(tab) { // rows areas, cols sectors
+    const rs = tab.map(sum), cs = tab[0].map((_, j) => sum(tab.map(r => r[j]))), T = sum(rs);
+    return { LQ: tab.map((r, i) => r.map((e, j) => (e / rs[i]) / (cs[j] / T))), rs, cs, T };
+  }
+  function lorenz(a, b) { // a: variable, b: reference (population, area) or null = equal
+    const n = a.length; b = b || a.map(() => 1); const A = sum(a), B = sum(b);
+    const idx = a.map((_, i) => i).sort((i, j) => a[i] / b[i] - a[j] / b[j]);
+    const pts = [[0, 0]]; let cx = 0, cy = 0; idx.forEach(i => { cx += b[i] / B; cy += a[i] / A; pts.push([cx, cy]); });
+    let area = 0; for (let k = 1; k < pts.length; k++) area += (pts[k][0] - pts[k - 1][0]) * (pts[k][1] + pts[k - 1][1]) / 2;
+    const ID = 0.5 * sum(a.map((v, i) => Math.abs(v / A - b[i] / B)));
+    return { n, gini: 1 - 2 * area, ID, pts, order: idx };
+  }
+  function gravity(P1, P2, d, b) { return P1.map((p, i) => p * P2[i] / d[i] ** b); }
+  function breakingPoint(Pa, Pb, d) { return d / (1 + Math.sqrt(Pb / Pa)); }
+
+  return { uCrit, wCrit, sum, mean, median, sd, variance, devsq, sorted, pctInc, skew, kurt, rank, lgamma, gammp, gammq, ibeta, normCdf, normP2, normInv, tP2, tCdf, tInv, fUpper, fInv, chiUpper, chiInv, shapiro, describe, ttestInd, ttestPaired, ttestOne, levene, mannWhitney, wilcoxon, anova, pairwiseBonf, kruskal, dunn, friedman, chiGof, chiAssoc, fisher, pearson, spearman, linreg, mlr, mannKendall, movingAvg, nnFromXY, nearestNeighbour, quadrat, meanCentre, moran, locationQuotient, lorenz, gravity, breakingPoint };
+})();
+if (typeof module !== 'undefined') module.exports = S;
+
+{
+// ---------- helpers ----------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('geostats.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('geostats.' + k, JSON.stringify(v)); } catch (e) { } }
+};
+function fmt(v, d = 3) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a !== 0 && (a >= 1e7 || a < 1e-4)) return v.toPrecision(4);
+  return String(+v.toFixed(a >= 1000 ? Math.min(d, 2) : d));
+}
+const pEq = p => !Number.isFinite(p) ? 'p = —' : p < 0.001 ? 'p < 0.001' : 'p = ' + p.toFixed(3);
+const fmtP = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< 0.001' : p.toFixed(3);
+const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+class UserError extends Error { }
+const need = (c, msg) => { if (!c) throw new UserError(msg); };
+// one-tailed p from a two-tailed p; dir 'gt' means first > second predicted
+function tailP(p2, effect, dir) { if (dir === 'two' || !dir) return p2; const right = dir === 'gt' ? effect > 0 : effect < 0; return right ? p2 / 2 : 1 - p2 / 2; }
+const TAILS = { k: 'tails', t: 'sel', label: 'Hypothesis', def: 'two', opt: [['two', 'Two-tailed: there is a difference (either way)'], ['gt', 'One-tailed: the first is greater'], ['lt', 'One-tailed: the first is smaller']], hint: 'Use two-tailed unless you predicted the direction before collecting the data.' };
+const tailNote = t => t === 'two' ? 'two-tailed' : 'one-tailed';
+
+// ---------- data ----------
+function letter(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function toNum(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+  if (typeof v === 'boolean' || v === null || v === undefined) return NaN;
+  if (v instanceof Date) return NaN;
+  let s = String(v).trim(); if (!s) return NaN;
+  s = s.replace(/%$/, '').replace(/^[£$€]/, '').trim();
+  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return NaN;
+  return Number(s);
+}
+const isEmpty = v => v === null || v === undefined || (typeof v === 'string' && !v.trim());
+function buildData(grid, opt) {
+  grid = grid.map(r => (r || []).map(v => v === undefined ? null : v));
+  const W = Math.max(0, ...grid.map(r => r.length));
+  const first = grid.findIndex(r => r.some(v => !isEmpty(v)));
+  if (first < 0) return null;
+  const hr = opt.headerRow ? Math.min(grid.length - 1, opt.headerRow - 1) : first;
+  let hasHead = opt.head;
+  if (hasHead === 'auto') hasHead = (grid[hr] || []).some(v => !isEmpty(v) && Number.isNaN(toNum(v)));
+  else hasHead = hasHead === 'yes';
+  const body = grid.slice(hasHead ? hr + 1 : hr);
+  const keep = []; for (let j = 0; j < W; j++) if (body.some(r => !isEmpty(r[j]))) keep.push(j);
+  const rows = body.map(r => keep.map(j => isEmpty(r[j]) ? null : (typeof r[j] === 'string' ? r[j].trim() : r[j])));
+  while (rows.length && rows[rows.length - 1].every(v => v === null)) rows.pop();
+  const used = new Set();
+  const headers = keep.map(j => {
+    let h = hasHead && !isEmpty(grid[hr][j]) ? String(grid[hr][j]).trim() : 'Column ' + letter(j + (opt.colOff || 0));
+    let b = h, k = 2; while (used.has(h)) h = b + ' (' + k++ + ')'; used.add(h); return h;
+  });
+  return { headers, letters: keep.map(j => letter(j + (opt.colOff || 0))), rows, headerRow: hasHead ? hr + 1 + (opt.rowOff || 0) : null };
+}
+function parseText(txt) {
+  const lines = txt.replace(/\r\n?/g, '\n').split('\n');
+  const delim = lines.some(l => l.includes('\t')) ? '\t' : (lines.filter(l => l.includes(';')).length > lines.filter(l => l.includes(',')).length ? ';' : ',');
+  return lines.map(l => {
+    const out = []; let cur = '', q = false;
+    for (let i = 0; i < l.length; i++) {
+      const c = l[i];
+      if (q) { if (c === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+      else if (c === '"') q = true; else if (c === delim) { out.push(cur); cur = ''; } else cur += c;
+    }
+    out.push(cur); return out.map(v => v === '' ? null : v);
+  });
+}
+function profile(i) {
+  const raw = st.data.rows.map(r => r[i]), present = raw.filter(v => v !== null);
+  const nums = present.map(toNum).filter(Number.isFinite);
+  const p = { n: present.length, missing: raw.length - present.length, numeric: present.length > 0 && nums.length >= 0.9 * present.length, nums };
+  if (!present.length) { p.kind = 'empty'; return p; }
+  if (!p.numeric) { p.kind = 'category'; p.levels = new Set(present.map(String)).size; return p; }
+  p.decimals = nums.some(v => !Number.isInteger(v));
+  p.distinct = new Set(nums).size; p.min = Math.min(...nums); p.max = Math.max(...nums);
+  p.kind = p.decimals ? 'continuous' : (p.distinct <= 10 && p.max - p.min <= 10 ? 'scale' : 'discrete');
+  if (p.decimals && p.distinct <= 5 && nums.length > 10) p.kind = 'continuous';
+  return p;
+}
+const KIND = { continuous: 'Continuous', discrete: 'Discrete (whole numbers)', scale: 'Small whole-number scale', category: 'Categories (text)', empty: 'Empty' };
+const colIndex = name => st.data ? st.data.headers.indexOf(name) : -1;
+function rawCol(name) { const i = colIndex(name); need(i >= 0, 'Choose a column' + (name ? ' (“' + name + '” is not in this data)' : '') + '.'); return st.data.rows.map(r => r[i]); }
+const numCol = name => rawCol(name).map(toNum);
+function vals(name, min = 1) { const v = numCol(name).filter(Number.isFinite); need(v.length >= min, `“${name}” needs at least ${min} numbers (it has ${v.length}).`); return v; }
+function pairs(a, b, min = 3) {
+  need(a && b, 'Choose both columns.'); need(a !== b, 'Choose two different columns.');
+  const x = numCol(a), y = numCol(b), X = [], Y = [], rows = [];
+  x.forEach((v, i) => { if (Number.isFinite(v) && Number.isFinite(y[i])) { X.push(v); Y.push(y[i]); rows.push(i); } });
+  need(X.length >= min, `Need at least ${min} rows with numbers in both “${a}” and “${b}” (found ${X.length}).`);
+  return { x: X, y: Y, rows, dropped: x.length - X.length };
+}
+function rowLabels(name, rows) { if (!name) return rows.map(i => 'Row ' + (i + 1)); const r = rawCol(name); return rows.map(i => r[i] === null ? 'Row ' + (i + 1) : String(r[i])); }
+function groupsOf(p, k2) {
+  let labels, groups;
+  if (p.layout === 'long') {
+    const v = numCol(p.val), g = rawCol(p.grp), m = new Map();
+    need(p.val !== p.grp, 'The values column and the group column must be different.');
+    v.forEach((x, i) => { if (!Number.isFinite(x) || isEmpty(g[i])) return; const key = String(g[i]).trim(); if (!m.has(key)) m.set(key, []); m.get(key).push(x); });
+    labels = [...m.keys()]; groups = [...m.values()];
+  } else if (k2) { need(p.a && p.b, 'Choose a column for each group.'); need(p.a !== p.b, 'Choose two different columns.'); labels = [p.a, p.b]; groups = [vals(p.a), vals(p.b)]; }
+  else { labels = p.cols || []; groups = labels.map(c => vals(c)); }
+  if (k2) need(groups.length === 2, `This test compares exactly two groups; your data give ${groups.length}${groups.length ? ' (' + labels.slice(0, 6).join(', ') + ')' : ''}.`);
+  else need(groups.length >= 2, 'Choose at least two groups (three or more for this test is usual).');
+  groups.forEach((g, i) => need(g.length >= 2, `Group “${labels[i]}” has fewer than 2 values.`));
+  return { labels, groups };
+}
+const LAYOUT = { k: 'layout', t: 'sel', label: 'How are your groups laid out?', def: 'cols', opt: [['cols', 'Each group in its own column'], ['long', 'One column of values, one column of group names']], hint: 'Either works. “Own column” is the usual Excel layout; “group names” suits survey sheets where each row is one site and a column says which group it belongs to.' };
+const G2 = [LAYOUT, { k: 'a', t: 'col', num: 1, label: 'Group 1 column', show: p => p.layout !== 'long' }, { k: 'b', t: 'col', num: 1, label: 'Group 2 column', show: p => p.layout !== 'long' }, { k: 'val', t: 'col', num: 1, label: 'Values column', show: p => p.layout === 'long' }, { k: 'grp', t: 'col', label: 'Group names column', show: p => p.layout === 'long', hint: 'Must contain exactly two different names.' }];
+const GK = [LAYOUT, { k: 'cols', t: 'cols', num: 1, label: 'Group columns (tick each one)', show: p => p.layout !== 'long', min: 2 }, { k: 'val', t: 'col', num: 1, label: 'Values column', show: p => p.layout === 'long' }, { k: 'grp', t: 'col', label: 'Group names column', show: p => p.layout === 'long' }];
+
+// ---------- charts (SVG strings) ----------
+const C = { w: 640, h: 340, m: { l: 58, r: 18, t: 18, b: 46 } };
+function ticks(lo, hi, n = 5) {
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const step0 = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(step0)), f = step0 / mag;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toPrecision(12));
+  return out;
+}
+function ext(arr, pad = 0.05) { let lo = Math.min(...arr), hi = Math.max(...arr); if (lo === hi) { lo -= 1; hi += 1; } const d = (hi - lo) * pad; return [lo - d, hi + d]; }
+function frame(xl, yl, opt = {}) {
+  const { w, h, m } = C, X = v => m.l + (v - xl[0]) / (xl[1] - xl[0]) * (w - m.l - m.r), Y = v => h - m.b - (v - yl[0]) / (yl[1] - yl[0]) * (h - m.t - m.b);
+  let s = '';
+  const xt = opt.xticks || ticks(xl[0], xl[1]).filter(v => v >= xl[0] && v <= xl[1]).map(v => [v, opt.xfmt ? opt.xfmt(v) : fmt(v, 4)]);
+  const yt = ticks(yl[0], yl[1]).filter(v => v >= yl[0] && v <= yl[1]);
+  yt.forEach(v => s += `<line class="grid" x1="${m.l}" x2="${w - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, 4)}</text>`);
+  if (!opt.noxt) xt.forEach(([v, lab]) => s += `<line class="axis" x1="${X(v)}" x2="${X(v)}" y1="${h - m.b}" y2="${h - m.b + 5}"/><text class="tk" x="${X(v)}" y="${h - m.b + 18}" text-anchor="middle">${esc(lab)}</text>`);
+  s += `<line class="axis" x1="${m.l}" x2="${w - m.r}" y1="${h - m.b}" y2="${h - m.b}"/><line class="axis" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${h - m.b}"/>`;
+  if (opt.xlab) s += `<text class="lab" x="${(m.l + w - m.r) / 2}" y="${h - 6}" text-anchor="middle">${esc(opt.xlab)}</text>`;
+  if (opt.ylab) s += `<text class="lab" transform="translate(14 ${(m.t + h - m.b) / 2}) rotate(-90)" text-anchor="middle">${esc(opt.ylab)}</text>`;
+  return { X, Y, s };
+}
+const svg = (inner, label) => `<svg viewBox="0 0 ${C.w} ${C.h}" role="img" aria-label="${esc(label || 'Chart')}">${inner}</svg>`;
+// series: [{x:[],y:[],kind:'pts'|'line', cls, labels}]
+function chartXY(series, opt = {}) {
+  const xs = series.flatMap(s => s.x).filter(Number.isFinite), ys = series.flatMap(s => s.y).filter(Number.isFinite);
+  let xl = opt.xl || ext(xs), yl = opt.yl || ext(ys, 0.08);
+  if (opt.equal) { const cx = (xl[0] + xl[1]) / 2, cy = (yl[0] + yl[1]) / 2, r = Math.max(xl[1] - xl[0], (yl[1] - yl[0]) * (C.w - 76) / (C.h - 64)) / 2; xl = [cx - r, cx + r]; const ry = r * (C.h - 64) / (C.w - 76); yl = [cy - ry, cy + ry]; }
+  const f = frame(xl, yl, opt); let s = f.s;
+  if (opt.zero) { if (xl[0] < 0 && xl[1] > 0) s += `<line class="zero" x1="${f.X(0)}" x2="${f.X(0)}" y1="${C.m.t}" y2="${C.h - C.m.b}"/>`; if (yl[0] < 0 && yl[1] > 0) s += `<line class="zero" x1="${C.m.l}" x2="${C.w - C.m.r}" y1="${f.Y(0)}" y2="${f.Y(0)}"/>`; }
+  if (opt.pre) s += opt.pre(f);
+  series.forEach(se => {
+    if (se.kind === 'line') { const pts = se.x.map((x, i) => [x, se.y[i]]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1])); s += `<polyline class="${se.cls || 'ln'}" points="${pts.map(p => f.X(p[0]).toFixed(1) + ',' + f.Y(p[1]).toFixed(1)).join(' ')}"/>`; }
+    else se.x.forEach((x, i) => { if (Number.isFinite(x) && Number.isFinite(se.y[i])) s += `<circle class="${se.cls || 'pt'}" cx="${f.X(x).toFixed(1)}" cy="${f.Y(se.y[i]).toFixed(1)}" r="${se.r || 4.5}">${se.labels ? '<title>' + esc(se.labels[i]) + '</title>' : ''}</circle>`; });
+  });
+  if (opt.post) s += opt.post(f);
+  if (opt.legend) s += legend(opt.legend);
+  return svg(s, opt.title);
+}
+function legend(items) { let x = C.m.l + 8, s = ''; items.forEach(([cls, lab]) => { s += `<rect class="${cls}" x="${x}" y="${C.m.t}" width="12" height="12" rx="2"/><text class="tk" x="${x + 17}" y="${C.m.t + 10}">${esc(lab)}</text>`; x += 30 + lab.length * 7; }); return s; }
+function chartHist(v, bins, opt = {}) {
+  const lo = Math.min(...v), hi = Math.max(...v), k = bins || Math.max(4, Math.ceil(Math.log2(v.length) + 1)), wd = (hi - lo) / k || 1;
+  const counts = new Array(k).fill(0); v.forEach(x => counts[Math.min(k - 1, Math.floor((x - lo) / wd))]++);
+  const top = Math.max(...counts) * 1.12, f = frame([lo, lo + wd * k], [0, top], { ...opt, xticks: Array.from({ length: k + 1 }, (_, i) => [lo + i * wd, fmt(lo + i * wd, 2)]).filter((_, i) => k <= 10 || i % 2 === 0) });
+  let s = f.s;
+  counts.forEach((c, i) => s += `<rect class="bar" x="${f.X(lo + i * wd) + 1}" y="${f.Y(c)}" width="${f.X(lo + wd) - f.X(lo) - 2}" height="${f.Y(0) - f.Y(c)}"><title>${fmt(lo + i * wd, 3)} to ${fmt(lo + (i + 1) * wd, 3)}: ${c}</title></rect>`);
+  if (opt.normal) { const m = S.mean(v), sd = S.sd(v), pts = []; for (let i = 0; i <= 80; i++) { const x = lo + i / 80 * wd * k; pts.push([x, v.length * wd * Math.exp(-((x - m) ** 2) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI))]); } s += `<polyline class="ln2" points="${pts.map(p => f.X(p[0]).toFixed(1) + ',' + f.Y(Math.min(top, p[1])).toFixed(1)).join(' ')}"/>`; s += legend([['bar', 'Your data'], ['ln2k', 'Normal curve, same mean and SD']]); }
+  return { svg: svg(s, 'Histogram'), counts, lo, wd, k };
+}
+function chartGroups(groups, labels, opt = {}) {
+  const all = groups.flat(), yl = ext(all, 0.08), k = groups.length, f = frame([0, k], yl, { ...opt, xticks: labels.map((l, i) => [i + 0.5, l.length > 18 ? l.slice(0, 17) + '…' : l]) });
+  let s = f.s;
+  groups.forEach((g, i) => {
+    const cx = f.X(i + 0.5), bw = Math.min(70, (f.X(1) - f.X(0)) * 0.45), q1 = S.pctInc(g, .25), q3 = S.pctInc(g, .75), md = S.median(g);
+    s += `<rect class="box" x="${cx - bw / 2}" y="${f.Y(q3)}" width="${bw}" height="${Math.max(1, f.Y(q1) - f.Y(q3))}"/><line class="med" x1="${cx - bw / 2}" x2="${cx + bw / 2}" y1="${f.Y(md)}" y2="${f.Y(md)}"/>`;
+    s += `<line class="axis" x1="${cx}" x2="${cx}" y1="${f.Y(Math.min(...g))}" y2="${f.Y(q1)}"/><line class="axis" x1="${cx}" x2="${cx}" y1="${f.Y(q3)}" y2="${f.Y(Math.max(...g))}"/>`;
+    g.forEach((v, j) => s += `<circle class="pt" cx="${(cx + bw / 2 + 10 + ((j * 37) % 23)).toFixed(1)}" cy="${f.Y(v).toFixed(1)}" r="3.5"/>`);
+    if (opt.means) s += `<path class="mean" d="M${cx - 6} ${f.Y(S.mean(g))}h12M${cx} ${f.Y(S.mean(g)) - 6}v12"/>`;
+  });
+  return svg(s, 'Box plots by group');
+}
+function chartBars(cats, series, opt = {}) { // series [{v:[], cls, lab}]
+  const top = Math.max(...series.flatMap(s => s.v)) * 1.12, k = cats.length, f = frame([0, k], [0, top || 1], { ...opt, xticks: cats.map((c, i) => [i + 0.5, String(c).length > 12 ? String(c).slice(0, 11) + '…' : String(c)]) });
+  let s = f.s; const bw = (f.X(1) - f.X(0)) * 0.8 / series.length;
+  cats.forEach((c, i) => series.forEach((se, j) => { const x = f.X(i) + (f.X(1) - f.X(0)) * 0.1 + j * bw; s += `<rect class="${se.cls}" x="${x}" y="${f.Y(se.v[i])}" width="${Math.max(1, bw - 2)}" height="${f.Y(0) - f.Y(se.v[i])}"><title>${esc(c)}: ${fmt(se.v[i], 2)}</title></rect>`; }));
+  s += legend(series.map(se => [se.cls, se.lab]));
+  return svg(s, opt.title || 'Bar chart');
+}
+
+const SAMPLES = [{"name": "River survey: 12 sites downstream", "note": "For correlation, regression and Spearman’s rank.", "headers": ["Site", "Distance_km", "Width_m", "Depth_m", "Velocity_ms", "Pebble_mm", "Gradient_deg"], "rows": [["Site 1", 0.5, 1.5, 0.09, 0.21, 89.7, 5.8], ["Site 2", 1.7, 2.3, 0.09, 0.23, 84.1, 5.6], ["Site 3", 3.0, 2.7, 0.15, 0.13, 64.8, 4.4], ["Site 4", 4.2, 3.0, 0.19, 0.29, 59.2, 3.1], ["Site 5", 5.4, 3.9, 0.16, 0.37, 53.1, 2.9], ["Site 6", 6.6, 4.2, 0.21, 0.42, 46.3, 2.6], ["Site 7", 7.9, 5.6, 0.2, 0.36, 32.5, 1.9], ["Site 8", 9.1, 7.0, 0.24, 0.47, 35.4, 1.9], ["Site 9", 10.3, 6.6, 0.25, 0.48, 38.7, 1.4], ["Site 10", 11.5, 7.2, 0.33, 0.53, 17.5, 1.4], ["Site 11", 12.8, 8.5, 0.32, 0.69, 28.4, 1.4], ["Site 12", 14.0, 9.1, 0.4, 0.62, 21.1, 0.6]]}, {"name": "Pebble length at two beaches (mm)", "note": "Two independent groups of different sizes: t-test or Mann-Whitney U.", "headers": ["Beach_A_mm", "Beach_B_mm"], "rows": [[53.8, 22.5], [47.8, 32.1], [53.1, 52.9], [41.3, 53.2], [46.8, 62.3], [50.2, 51.4], [60.1, 46.4], [62.3, 12.8], [40.1, 25.3], [44.8, 96.8], [57.8, 29.3], [34.1, 49.4], [47.8, 36.0], [51.1, 50.0], [63.3, 38.2], [58.2, 23.3], [49.1, 25.9], [48.7, 43.3], [49.7, 29.8], [65.7, 13.1], [48.1, 46.7], [49.3, 57.3], [55.2, null], [50.9, null], [50.2, null]]}, {"name": "Footpath width before and after (cm)", "note": "Paired data, one row per site: paired t-test or Wilcoxon.", "headers": ["Site", "Width_2015_cm", "Width_2025_cm"], "rows": [["P1", 163.0, 172.0], ["P2", 115.0, 115.0], ["P3", 163.0, 199.0], ["P4", 144.0, 160.0], ["P5", 94.0, 126.0], ["P6", 177.0, 195.0], ["P7", 183.0, 191.0], ["P8", 138.0, 151.0], ["P9", 132.0, 142.0], ["P10", 135.0, 153.0], ["P11", 111.0, 124.0], ["P12", 173.0, 187.0], ["P13", 124.0, 123.0], ["P14", 138.0, 145.0], ["P15", 116.0, 157.0]]}, {"name": "Infiltration rate by land use (mm/hr)", "note": "Values in one column, group names in another: ANOVA or Kruskal-Wallis.", "headers": ["Land_use", "Infiltration_mm_hr"], "rows": [["Woodland", 36.0], ["Woodland", 32.5], ["Woodland", 45.0], ["Woodland", 54.7], ["Woodland", 28.9], ["Woodland", 40.1], ["Woodland", 36.3], ["Woodland", 26.2], ["Woodland", 48.6], ["Woodland", 41.8], ["Pasture", 27.5], ["Pasture", 21.7], ["Pasture", 30.2], ["Pasture", 23.2], ["Pasture", 26.0], ["Pasture", 19.2], ["Pasture", 18.5], ["Pasture", 36.3], ["Pasture", 23.5], ["Pasture", 29.0], ["Pasture", 26.8], ["Pasture", 23.9], ["Arable", 16.0], ["Arable", 22.8], ["Arable", 17.2], ["Arable", 18.1], ["Arable", 19.1], ["Arable", 26.1], ["Arable", 23.1], ["Arable", 21.3], ["Arable", 15.6], ["Arable", 10.7], ["Arable", 24.7], ["Urban park", 31.7], ["Urban park", 20.6], ["Urban park", 27.4], ["Urban park", 29.8], ["Urban park", 30.3], ["Urban park", 31.2], ["Urban park", 17.4], ["Urban park", 37.1]]}, {"name": "Doline positions (guide 14 data)", "note": "Nearest neighbour analysis: study area 100 km².", "headers": ["Point", "X_km", "Y_km"], "rows": [[1, 3.1, 6.7], [2, 1.2, 5.2], [3, 2.2, 8.5], [4, 2.5, 7.9], [5, 3.3, 6.8], [6, 4.6, 6.8], [7, 2.8, 9.7], [8, 6.9, 3.1], [9, 6.6, 3.3], [10, 5.3, 2.5], [11, 8.4, 3.2], [12, 6.8, 3.3], [13, 7.3, 3.1], [14, 7.5, 1.7], [15, 7.0, 7.5], [16, 7.1, 8.0], [17, 5.7, 7.9], [18, 5.7, 8.8], [19, 6.5, 8.7], [20, 5.6, 9.3]]}, {"name": "Households without a car, 16 zones (guide 17 data)", "note": "Moran’s I with grid rows and columns (rook contiguity).", "headers": ["Zone", "Row", "Col", "Pct_no_car"], "rows": [[1, 1, 1, 24.1], [2, 1, 2, 22.8], [3, 1, 3, 18.3], [4, 1, 4, 15.2], [5, 2, 1, 21.9], [6, 2, 2, 20.4], [7, 2, 3, 16.8], [8, 2, 4, 12.6], [9, 3, 1, 17.5], [10, 3, 2, 15.9], [11, 3, 3, 13.1], [12, 3, 4, 10.8], [13, 4, 1, 14.2], [14, 4, 2, 16.6], [15, 4, 3, 11.3], [16, 4, 4, 9.4]]}, {"name": "Annual rainfall and peak flow, 1995–2024", "note": "Trend tests (Mann-Kendall) and return periods.", "headers": ["Year", "Rainfall_mm", "Peak_flow_cumecs"], "rows": [[1995, 944.0, 89.4], [1996, 1127.0, 186.0], [1997, 1100.0, 257.2], [1998, 1137.0, 118.1], [1999, 1227.0, 174.0], [2000, 1197.0, 127.1], [2001, 978.0, 79.6], [2002, 936.0, 148.1], [2003, 1153.0, 166.9], [2004, 1002.0, 138.8], [2005, 1091.0, 117.4], [2006, 1168.0, 205.1], [2007, 961.0, 148.0], [2008, 925.0, 193.8], [2009, 1131.0, 116.9], [2010, 1117.0, 98.2], [2011, 1096.0, 148.5], [2012, 1125.0, 149.1], [2013, 1052.0, 129.7], [2014, 1001.0, 173.9], [2015, 1120.0, 167.8], [2016, 1056.0, 154.8], [2017, 1003.0, 138.7], [2018, 1190.0, 213.7], [2019, 1146.0, 107.3], [2020, 1190.0, 125.5], [2021, 1075.0, 159.2], [2022, 1107.0, 215.6], [2023, 1083.0, 106.1], [2024, 1096.0, 194.6]]}, {"name": "Land use by slope class (counts of sample points)", "note": "A contingency table for the chi-square test of association.", "headers": ["Slope", "Woodland", "Arable", "Pasture"], "rows": [["Gentle (<5°)", 12, 48, 30], ["Moderate (5–15°)", 21, 26, 38], ["Steep (>15°)", 34, 6, 25]]}, {"name": "Employment by district (jobs)", "note": "Location quotients; Gini and dissimilarity.", "headers": ["District", "Farming", "Manufacturing", "Services", "Tourism"], "rows": [["Northdale", 2400, 3100, 9800, 1500], ["Eastfield", 600, 8200, 14100, 700], ["Southport", 350, 2900, 21500, 4800], ["Westmoor", 3100, 1200, 5600, 2900], ["Central", 150, 4100, 38200, 2600]]}, {"name": "Shops counted in 30 equal quadrats", "note": "Quadrat analysis (variance-to-mean ratio).", "headers": ["Quadrat", "Shops"], "rows": [[1, 0], [2, 3], [3, 0], [4, 2], [5, 0], [6, 1], [7, 1], [8, 12], [9, 0], [10, 7], [11, 1], [12, 1], [13, 6], [14, 1], [15, 1], [16, 2], [17, 0], [18, 3], [19, 3], [20, 1], [21, 1], [22, 1], [23, 1], [24, 2], [25, 2], [26, 3], [27, 3], [28, 5], [29, 2], [30, 0]]}, {"name": "Commuter flows between towns", "note": "Gravity model: populations, road distance (km) and observed daily commuters.", "headers": ["Pair", "Pop_1", "Pop_2", "Distance_km", "Commuters"], "rows": [["Hartford–Ashby", 155000, 42000, 12, 2802.0], ["Hartford–Brindle", 155000, 18500, 28, 136.0], ["Hartford–Carrow", 155000, 96000, 19, 2209.0], ["Hartford–Denton", 155000, 7400, 35, 32.0], ["Hartford–Elmham", 155000, 23800, 9, 1473.0], ["Ashby–Carrow", 42000, 96000, 22, 204.0], ["Brindle–Elmham", 18500, 23800, 16, 54.0], ["Carrow–Denton", 96000, 7400, 44, 20.0], ["Ashby–Brindle", 42000, 18500, 25, 35.0], ["Denton–Elmham", 7400, 23800, 31, 10.0]]}];
+
+// ---------- test definitions ----------
+const V = (p, a, yes, no) => ({ sig: p < a, text: p < a ? yes : no });
+const sigWord = (p, a) => p < a ? `significant at the ${a} level` : `not significant at the ${a} level`;
+const H = (need, hyp, check, layout) => ({ need, hyp, check, layout });
+const normNote = (groups, labels) => groups.map((g, i) => { const w = g.length >= 3 ? S.shapiro(g) : null; return w ? `${labels[i]}: Shapiro-Wilk ${pEq(w.p)}${w.p < 0.05 ? ' (not normal)' : ''}` : `${labels[i]}: too few values to check`; }).join('; ');
+
+const TESTS = [
+  // ---- describe ----
+  {
+    id: 'desc', cat: 'Describe your data', name: 'Descriptive statistics and confidence intervals', guide: '01',
+    what: 'Summarise one or more columns: averages, spread, shape, and a confidence interval for the mean.',
+    help: H(['One or more columns of numbers (measurements or counts).', 'Blank cells and text are ignored.', 'At least 2 values for a standard deviation; 10 or more for a useful confidence interval.'], null,
+      ['The confidence interval assumes the mean is roughly normally distributed: fine for 30+ values, or smaller samples from a roughly normal population.'], 'One column per variable, heading in the first row.'),
+    inputs: [{ k: 'cols', t: 'cols', num: 1, label: 'Columns to describe', min: 1 }, { k: 'conf', t: 'sel', label: 'Confidence level', def: '0.95', opt: [['0.95', '95%'], ['0.99', '99%'], ['0.9', '90%']] }],
+    run(p) {
+      need(p.cols && p.cols.length, 'Tick at least one column.');
+      const ds = p.cols.map(c => S.describe(vals(c, 2), +p.conf)), pc = Math.round(+p.conf * 100);
+      const rowsDef = [['Count (n)', 'n', 'COUNT'], ['Mean', 'mean', 'AVERAGE'], ['Median', 'median', 'MEDIAN'], ['Mode', d => d.modes.length ? d.modes.slice(0, 3).map(v => fmt(v)).join(', ') + (d.modes.length > 3 ? '…' : '') : 'none', 'MODE.SNGL'], ['Minimum', 'min', 'MIN'], ['Maximum', 'max', 'MAX'], ['Range', 'range', 'MAX − MIN'], ['Lower quartile (Q1)', 'q1', 'QUARTILE.INC(…,1)'], ['Upper quartile (Q3)', 'q3', 'QUARTILE.INC(…,3)'], ['Interquartile range', 'iqr', 'Q3 − Q1'], ['Standard deviation (sample)', 'sd', 'STDEV.S'], ['Variance (sample)', 'variance', 'VAR.S'], ['Standard error of the mean', 'se', 'STDEV.S/SQRT(COUNT)'], ['Coefficient of variation (%)', 'cv', 'STDEV.S/AVERAGE*100'], ['Skewness', 'skew', 'SKEW'], ['Kurtosis (excess)', 'kurt', 'KURT'], [`${pc}% CI half-width`, 'ciHalf', `CONFIDENCE.T(${(1 - +p.conf).toFixed(2)},sd,n)`], [`${pc}% CI lower`, 'ciLo', 'mean − half-width'], [`${pc}% CI upper`, 'ciHi', 'mean + half-width']];
+      const rows = rowsDef.map(([lab, k, xl]) => [lab, ...ds.map(d => typeof k === 'function' ? k(d) : fmt(d[k], 4)), xl]);
+      const d0 = ds[0], c0 = p.cols[0];
+      const text = ds.map((d, i) => `${p.cols[i]}: mean ${fmt(d.mean)} (SD ${fmt(d.sd)}, n = ${d.n}). We can be ${pc}% confident the population mean lies between ${fmt(d.ciLo)} and ${fmt(d.ciHi)}.${Math.abs(d.skew) > 1 ? ` The data are strongly skewed (skewness ${fmt(d.skew, 2)}), so the median (${fmt(d.median)}) is a better average than the mean.` : ''}`);
+      return { stats: [['Mean of ' + c0, fmt(d0.mean)], ['SD', fmt(d0.sd)], [`${pc}% CI`, `${fmt(d0.ciLo)} to ${fmt(d0.ciHi)}`]], text, tables: [{ title: 'Summary', head: ['Statistic', ...p.cols, 'Excel function'], rows }], chart: chartGroups(p.cols.map(c => vals(c)), p.cols, { means: 1, ylab: p.cols.length === 1 ? c0 : 'Value' }), caption: 'Box = quartiles, line = median, cross = mean, dots = each value.', report: `${c0} had a mean of ${fmt(d0.mean)} (SD = ${fmt(d0.sd)}, n = ${d0.n}; ${pc}% CI ${fmt(d0.ciLo)} to ${fmt(d0.ciHi)}).` };
+    }
+  },
+  {
+    id: 'normality', cat: 'Describe your data', name: 'Histogram and normality check', guide: '02',
+    what: 'Draw a histogram and test whether a column is roughly normally distributed (needed before t-tests, ANOVA and Pearson).',
+    help: H(['One column of measurements.', 'At least 3 values; 20 or more gives a fair picture.'], ['H0: the data come from a normal distribution.', 'H1: they do not.'],
+      ['A small p (below 0.05) means the data are NOT normal. A large p means no evidence against normality, not proof of it.', 'With under 10 values the test rarely spots anything; with hundreds it flags trivial departures. Always look at the histogram too.'], null),
+    inputs: [{ k: 'col', t: 'col', num: 1, label: 'Column' }, { k: 'bins', t: 'num', label: 'Number of classes (blank = automatic)', hint: 'Automatic uses Sturges’ rule: 1 + log₂(n), rounded up.' }],
+    run(p, a) {
+      const v = vals(p.col, 3), w = S.shapiro(v), d = S.describe(v);
+      need(w, 'All the values are identical, so normality cannot be tested.');
+      const h = chartHist(v, p.bins ? Math.max(2, Math.round(+p.bins)) : 0, { normal: 1, xlab: p.col, ylab: 'Frequency' });
+      const sesk = Math.sqrt(6 * v.length * (v.length - 1) / ((v.length - 2) * (v.length + 1) * (v.length + 3)));
+      let cum = 0; const rows = h.counts.map((c, i) => { cum += c; return [`${fmt(h.lo + i * h.wd, 3)} to < ${fmt(h.lo + (i + 1) * h.wd, 3)}`, c, fmt(c / v.length * 100, 1), fmt(cum / v.length * 100, 1)]; });
+      return {
+        verdict: V(w.p, a, 'Not normal: the data depart significantly from a normal distribution. Use a non-parametric test.', 'No evidence against normality: parametric tests are reasonable.'),
+        stats: [['Shapiro-Wilk W', fmt(w.W, 4)], ['p', fmtP(w.p)], ['Skewness', fmt(d.skew, 3)], ['Kurtosis (excess)', fmt(d.kurt, 3)], ['n', v.length]],
+        text: [`Shapiro-Wilk W = ${fmt(w.W, 3)}, ${pEq(w.p)}: ${sigWord(w.p, a)}. ` + (w.p < a ? 'The distribution differs from normal.' : 'There is no significant departure from normal.'), `Skewness ${fmt(d.skew, 2)} (${Math.abs(d.skew) < 0.5 ? 'roughly symmetrical' : d.skew > 0 ? 'positively skewed: a long tail of high values' : 'negatively skewed: a long tail of low values'}). As a rule of thumb, skewness more than about twice its standard error (${fmt(2 * sesk, 2)} here) suggests real skew.`, v.length < 10 ? 'With fewer than 10 values this test has little power: treat a “normal” result with caution.' : ''],
+        chart: h.svg, caption: 'Bars = your data; curve = a normal distribution with the same mean and SD.', tables: [{ title: 'Frequency table', head: ['Class', 'Frequency', '%', 'Cumulative %'], rows }], report: `A Shapiro-Wilk test ${w.p < a ? 'showed that' : 'found no evidence that'} ${p.col} ${w.p < a ? 'departed significantly from' : 'departed from'} a normal distribution (W = ${fmt(w.W, 3)}, n = ${v.length}, ${pEq(w.p)}).`
+      };
+    }
+  },
+  // ---- compare ----
+  {
+    id: 't_one', cat: 'Compare groups', name: 'One-sample t-test', guide: '03',
+    what: 'Is the mean of one sample different from a known or expected value (a national average, a guideline limit)?',
+    help: H(['One column of continuous measurements.', 'A comparison value, typed in below.'], ['H0: the population mean equals the comparison value.', 'H1: it does not (or is greater/smaller, one-tailed).'], ['Data roughly normal, or 30+ values.', 'Values independent of each other.'], null),
+    inputs: [{ k: 'col', t: 'col', num: 1, label: 'Column' }, { k: 'mu', t: 'num', label: 'Comparison value', def: 0 }, TAILS],
+    run(p, a) {
+      need(p.mu !== '' && Number.isFinite(+p.mu), 'Type a comparison value.');
+      const v = vals(p.col, 2), r = S.ttestOne(v, +p.mu), pp = tailP(r.p, r.mean - +p.mu, p.tails);
+      return { verdict: V(pp, a, `The mean differs significantly from ${p.mu}.`, `No significant difference from ${p.mu}.`), stats: [['Mean', fmt(r.mean)], ['t', fmt(r.t, 3)], ['df', r.df], ['p (' + tailNote(p.tails) + ')', fmtP(pp)], ['Cohen’s d', fmt(r.d, 2)]], text: [`Mean ${fmt(r.mean)} (SD ${fmt(r.sd)}, n = ${r.n}) against ${p.mu}: t(${r.df}) = ${fmt(r.t, 2)}, ${pEq(pp)}, ${sigWord(pp, a)}.`], chart: chartHist(v, 0, { xlab: p.col, ylab: 'Frequency' }).svg, report: `The mean ${p.col} (${fmt(r.mean)}) was ${pp < a ? '' : 'not '}significantly different from ${p.mu} (t(${r.df}) = ${fmt(r.t, 2)}, ${pEq(pp)}).` };
+    }
+  },
+  {
+    id: 't_ind', cat: 'Compare groups', name: 't-test (two independent samples)', guide: '03',
+    what: 'Do two separate groups have different means? For example pebble size at two beaches, or infiltration on two soil types.',
+    help: H(['Two groups of continuous measurements from different sites/people (not the same ones measured twice).', 'Ideally 10+ values per group; sizes can differ.'], ['H0: the two population means are equal.', 'H1: they differ.'], ['Each group roughly normal (check with the normality tool). If not, use Mann-Whitney U.', 'Welch’s version (the default) does not assume equal spread, so it is the safer choice. Excel’s T.TEST type 3 is Welch; type 2 is Student’s.'], 'Group 1 in one column, group 2 in the next. They can be different lengths.'),
+    inputs: [...G2, { k: 'var', t: 'sel', label: 'Version', def: 'welch', opt: [['welch', 'Welch (unequal variances, recommended)'], ['student', 'Student (equal variances assumed)']] }, TAILS],
+    run(p, a) {
+      const { labels, groups } = groupsOf(p, 1), r = S.ttestInd(groups[0], groups[1]), lv = S.levene(groups), v = p.var === 'student' ? r.student : r.welch, pp = tailP(v.p, r.diff, p.tails);
+      const tc = S.tInv(1 - (p.tails === 'two' ? a / 2 : a), v.df);
+      return {
+        verdict: V(pp, a, `The means differ significantly (${labels[0]} ${r.m1 > r.m2 ? '>' : '<'} ${labels[1]}).`, 'No significant difference between the means.'),
+        stats: [['t', fmt(v.t, 3)], ['df', fmt(v.df, 2)], ['p (' + tailNote(p.tails) + ')', fmtP(pp)], ['Critical t', fmt(tc, 3)], ['Cohen’s d', fmt(r.d, 2)]],
+        text: [`${labels[0]}: mean ${fmt(r.m1)} (SD ${fmt(r.sd1)}, n = ${r.n1}). ${labels[1]}: mean ${fmt(r.m2)} (SD ${fmt(r.sd2)}, n = ${r.n2}).`, `${p.var === 'student' ? 'Student' : 'Welch'} t(${fmt(v.df, 1)}) = ${fmt(v.t, 2)}, ${pEq(pp)}: ${sigWord(pp, a)}. |t| ${Math.abs(v.t) >= tc ? 'exceeds' : 'is below'} the critical value ${fmt(tc, 2)}.`, `Effect size d = ${fmt(Math.abs(r.d), 2)} (${Math.abs(r.d) < 0.2 ? 'negligible' : Math.abs(r.d) < 0.5 ? 'small' : Math.abs(r.d) < 0.8 ? 'medium' : 'large'}).`, `Equal spread check (Levene): ${pEq(lv.p)}${lv.p < 0.05 ? ', so the spreads differ: keep Welch’s version.' : '.'} Normality: ${normNote(groups, labels)}.`],
+        tables: [{ title: 'Both versions', head: ['Version', 't', 'df', 'p (two-tailed)', 'Excel'], rows: [['Welch', fmt(r.welch.t, 3), fmt(r.welch.df, 2), fmtP(r.welch.p), 'T.TEST(…,…,2,3)'], ['Student', fmt(r.student.t, 3), r.student.df, fmtP(r.student.p), 'T.TEST(…,…,2,2)']] }],
+        chart: chartGroups(groups, labels, { means: 1, ylab: p.layout === 'long' ? p.val : 'Value' }), caption: 'Box = quartiles, line = median, cross = mean.',
+        report: `${labels[0]} (mean ${fmt(r.m1)}, SD ${fmt(r.sd1)}) and ${labels[1]} (mean ${fmt(r.m2)}, SD ${fmt(r.sd2)}) ${pp < a ? 'differed significantly' : 'did not differ significantly'} (${p.var === 'student' ? 'Student' : 'Welch'} t(${fmt(v.df, 1)}) = ${fmt(v.t, 2)}, ${pEq(pp)}, d = ${fmt(Math.abs(r.d), 2)}).`
+      };
+    }
+  },
+  {
+    id: 't_paired', cat: 'Compare groups', name: 't-test (paired samples)', guide: '03',
+    what: 'Has something changed at the same sites? For example footpath width before and after, or upstream vs downstream of each tributary.',
+    help: H(['Two columns side by side, one row per site/person: e.g. Before and After.', 'Each row must be the same site measured twice. Rows with a blank in either column are left out.'], ['H0: the mean difference is zero.', 'H1: it is not.'], ['The differences (not the raw values) should be roughly normal. If not, use the Wilcoxon signed-rank test.'], 'Site | Before | After, one row per site.'),
+    inputs: [{ k: 'a', t: 'col', num: 1, label: 'First measurement (e.g. Before)' }, { k: 'b', t: 'col', num: 1, label: 'Second measurement (e.g. After)' }, TAILS],
+    run(p, a) {
+      const { x, y, dropped } = pairs(p.a, p.b, 3), r = S.ttestPaired(x, y), pp = tailP(r.p, r.meanDiff, p.tails), w = S.shapiro(r.diffs);
+      const tc = S.tInv(1 - (p.tails === 'two' ? a / 2 : a), r.df);
+      return { verdict: V(pp, a, `Significant change: ${p.a} is on average ${fmt(Math.abs(r.meanDiff))} ${r.meanDiff > 0 ? 'higher' : 'lower'} than ${p.b}.`, 'No significant difference between the paired measurements.'), stats: [['Mean difference', fmt(r.meanDiff)], ['t', fmt(r.t, 3)], ['df', r.df], ['p (' + tailNote(p.tails) + ')', fmtP(pp)], ['Critical t', fmt(tc, 3)]], text: [`${r.n} pairs. Mean ${p.a} ${fmt(r.m1)}, mean ${p.b} ${fmt(r.m2)}; mean difference ${fmt(r.meanDiff)} (SD ${fmt(r.sdDiff)}).`, `t(${r.df}) = ${fmt(r.t, 2)}, ${pEq(pp)}: ${sigWord(pp, a)}. Effect size d = ${fmt(Math.abs(r.d), 2)}.`, w ? `Normality of the differences: Shapiro-Wilk ${pEq(w.p)}${w.p < 0.05 ? '. They are not normal, so the Wilcoxon signed-rank test is safer.' : '.'}` : '', dropped ? `${dropped} row(s) were left out because one of the pair was blank.` : '', 'Excel equivalent: T.TEST(first, second, 2, 1).'], chart: chartGroups([x, y], [p.a, p.b], { means: 1, ylab: 'Value' }), report: `${p.b} ${pp < a ? 'differed significantly' : 'did not differ significantly'} from ${p.a} (mean difference ${fmt(r.meanDiff)}; paired t(${r.df}) = ${fmt(r.t, 2)}, ${pEq(pp)}).` };
+    }
+  },
+  {
+    id: 'mw', cat: 'Compare groups', name: 'Mann-Whitney U test', guide: '04',
+    what: 'Do two separate groups differ? The non-parametric alternative to the independent t-test, for skewed data, ranks or small samples.',
+    help: H(['Two independent groups of values that can be put in order (measurements, counts or ordinal scores).', 'At least 5 values per group; sizes can differ.'], ['H0: the two groups come from the same population (neither tends to have higher values).', 'H1: one group tends to have higher values.'], ['No normality needed.', 'The two groups should have similarly shaped distributions if you want to talk about a difference in medians.'], 'Group 1 in one column, group 2 in the next.'),
+    inputs: [...G2, TAILS],
+    run(p, a) {
+      const { labels, groups } = groupsOf(p, 1), r = S.mannWhitney(groups[0], groups[1]), p2 = r.pExact !== null ? r.pExact : r.p, pp = tailP(p2, r.U1 - r.n1 * r.n2 / 2, p.tails);
+      const uc = r.n1 <= 25 && r.n2 <= 25 ? S.uCrit(r.n1, r.n2, p.tails === 'two' ? a : 2 * a) : null;
+      return {
+        verdict: V(pp, a, `Significant difference: ${labels[r.R1 / r.n1 > r.R2 / r.n2 ? 0 : 1]} tends to have higher values.`, 'No significant difference between the groups.'),
+        stats: [['U', fmt(r.U, 1)], ...(uc !== null ? [['Critical U', uc]] : []), ['z', fmt(r.z, 3)], ['p (' + tailNote(p.tails) + ')', fmtP(pp)], ['Method', r.pExact !== null ? 'Exact' : 'Normal approx.']],
+        text: [`${labels[0]}: median ${fmt(r.mdn1)}, n = ${r.n1}, rank sum ${fmt(r.R1, 1)}. ${labels[1]}: median ${fmt(r.mdn2)}, n = ${r.n2}, rank sum ${fmt(r.R2, 1)}.`, `U = ${fmt(r.U, 1)} (the smaller of U₁ = ${fmt(r.U1, 1)} and U₂ = ${fmt(r.U2, 1)}). ${uc !== null ? `For a table-based test: the result is significant if U is at or below the critical value ${uc}. ` : ''}${pEq(pp)}${r.pExact !== null ? ' (exact)' : ` from z = ${fmt(r.z, 2)}${r.ties ? ', corrected for tied ranks' : ''}`}: ${sigWord(pp, a)}.`, `Effect size r = ${fmt(r.rEffect, 2)}.`],
+        chart: chartGroups(groups, labels, { ylab: p.layout === 'long' ? p.val : 'Value' }), caption: 'Box = quartiles, line = median.',
+        report: `${labels[0]} (median ${fmt(r.mdn1)}) and ${labels[1]} (median ${fmt(r.mdn2)}) ${pp < a ? 'differed significantly' : 'did not differ significantly'} (Mann-Whitney U = ${fmt(r.U, 1)}, n₁ = ${r.n1}, n₂ = ${r.n2}, ${pEq(pp)}).`
+      };
+    }
+  },
+  {
+    id: 'wilcoxon', cat: 'Compare groups', name: 'Wilcoxon signed-rank test', guide: null,
+    what: 'Has something changed at the same sites, when the differences are not normal? The non-parametric alternative to the paired t-test.',
+    help: H(['Two columns side by side, one row per site/person (e.g. Before | After).', 'At least 6 pairs with a non-zero difference.'], ['H0: the median difference is zero.', 'H1: it is not.'], ['Pairs with zero difference are dropped (the standard Wilcoxon method).', 'Differences should be roughly symmetrical around their median.'], 'Site | Before | After, one row per site.'),
+    inputs: [{ k: 'a', t: 'col', num: 1, label: 'First measurement (e.g. Before)' }, { k: 'b', t: 'col', num: 1, label: 'Second measurement (e.g. After)' }, TAILS],
+    run(p, a) {
+      const { x, y } = pairs(p.a, p.b, 3), r = S.wilcoxon(x, y); need(r.n >= 2, 'Almost every pair has zero difference, so there is nothing to test.');
+      const p2 = r.pExact !== null ? r.pExact : r.p, pp = tailP(p2, r.Wp - r.Wm, p.tails), tc = r.n <= 50 ? S.wCrit(r.n, p.tails === 'two' ? a : 2 * a) : null;
+      return { verdict: V(pp, a, `Significant change: ${p.a} tends to be ${r.Wp > r.Wm ? 'higher' : 'lower'} than ${p.b}.`, 'No significant difference between the paired measurements.'), stats: [['T', fmt(r.T, 1)], ...(tc !== null ? [['Critical T', tc]] : []), ['p (' + tailNote(p.tails) + ')', fmtP(pp)], ['Pairs used', r.n], ['Method', r.pExact !== null ? 'Exact' : 'Normal approx.']], text: [`Median difference (${p.a} − ${p.b}) = ${fmt(r.mdnDiff)}. Sum of positive ranks ${fmt(r.Wp, 1)}, negative ranks ${fmt(r.Wm, 1)}; T = ${fmt(r.T, 1)}.`, r.zeros ? `${r.zeros} pair(s) with zero difference were dropped.` : '', `${tc !== null ? `Significant if T is at or below the critical value ${tc}. ` : ''}${pEq(pp)}: ${sigWord(pp, a)}.`], chart: chartGroups([x, y], [p.a, p.b], {}), report: `A Wilcoxon signed-rank test ${pp < a ? 'showed a significant' : 'found no significant'} difference between ${p.a} and ${p.b} (T = ${fmt(r.T, 1)}, n = ${r.n}, ${pEq(pp)}).` };
+    }
+  },
+  {
+    id: 'anova', cat: 'Compare groups', name: 'One-way ANOVA', guide: '05',
+    what: 'Do three or more separate groups have different means? For example soil pH under three land uses.',
+    help: H(['Three or more independent groups of continuous measurements.', 'Ideally 5+ values per group; sizes can differ.'], ['H0: all the group means are equal.', 'H1: at least one differs.'], ['Each group roughly normal; spreads similar (largest SD less than about twice the smallest). If not, use Kruskal-Wallis.', 'A significant result says “somewhere”; the pairwise comparisons below say where.'], 'One column per group, or a values column plus a group column.'),
+    inputs: GK,
+    run(p, a) {
+      const { labels, groups } = groupsOf(p, 0), r = S.anova(groups), lv = S.levene(groups), fc = S.fInv(1 - a, r.dfb, r.dfw), ph = S.pairwiseBonf(groups, r.msw, r.dfw);
+      return {
+        verdict: V(r.p, a, 'At least one group mean differs significantly.', 'No significant difference between the group means.'),
+        stats: [['F', fmt(r.F, 3)], ['df', `${r.dfb}, ${r.dfw}`], ['p', fmtP(r.p)], ['Critical F', fmt(fc, 3)], ['η² (effect size)', fmt(r.eta2, 3)]],
+        text: [`F(${r.dfb}, ${r.dfw}) = ${fmt(r.F, 2)}, ${pEq(r.p)}: ${sigWord(r.p, a)}. η² = ${fmt(r.eta2, 2)}: ${fmt(r.eta2 * 100, 1)}% of the variation lies between the groups.`, `Equal spread check (Levene): ${pEq(lv.p)}${lv.p < 0.05 ? ' — the spreads differ, so consider Kruskal-Wallis.' : '.'} Normality: ${normNote(groups, labels)}.`, r.p < a ? 'Pairwise comparisons (Bonferroni-adjusted) show which pairs differ.' : ''],
+        tables: [{ title: 'Groups', head: ['Group', 'n', 'Mean', 'SD'], rows: labels.map((l, i) => [l, r.ns[i], fmt(r.means[i]), fmt(r.sds[i])]) }, { title: 'ANOVA table (as Excel’s Analysis ToolPak)', head: ['Source', 'SS', 'df', 'MS', 'F', 'p', 'F crit'], rows: [['Between groups', fmt(r.ssb, 4), r.dfb, fmt(r.msb, 4), fmt(r.F, 3), fmtP(r.p), fmt(fc, 3)], ['Within groups', fmt(r.ssw, 4), r.dfw, fmt(r.msw, 4), '', '', ''], ['Total', fmt(r.sst, 4), r.N - 1, '', '', '', '']] }, { title: 'Pairwise comparisons (t-tests using the pooled variance, Bonferroni-adjusted)', head: ['Pair', 'Difference in means', 't', 'Adjusted p', ''], rows: ph.map(c => [`${labels[c.i]} vs ${labels[c.j]}`, fmt(c.diff), fmt(c.t, 2), fmtP(c.pAdj), c.pAdj < a ? { v: 'Differs', c: 'hl' } : 'n.s.']) }],
+        chart: chartGroups(groups, labels, { means: 1, ylab: p.layout === 'long' ? p.val : 'Value' }), caption: 'Box = quartiles, line = median, cross = mean.',
+        report: `A one-way ANOVA ${r.p < a ? 'showed a significant' : 'found no significant'} difference between the ${r.k} groups (F(${r.dfb}, ${r.dfw}) = ${fmt(r.F, 2)}, ${pEq(r.p)}, η² = ${fmt(r.eta2, 2)}).`
+      };
+    }
+  },
+  {
+    id: 'kw', cat: 'Compare groups', name: 'Kruskal-Wallis H test', guide: '06',
+    what: 'Do three or more separate groups differ, when data are skewed, ranked or samples are small? The non-parametric ANOVA.',
+    help: H(['Three or more independent groups of values that can be ranked.', 'At least 5 values per group for the chi-square approximation used here.'], ['H0: all groups come from the same population.', 'H1: at least one group tends to have higher values.'], ['No normality needed.', 'A significant result says “somewhere”; the Dunn comparisons below say where.'], 'One column per group, or a values column plus a group column.'),
+    inputs: GK,
+    run(p, a) {
+      const { labels, groups } = groupsOf(p, 0), r = S.kruskal(groups), cc = S.chiInv(1 - a, r.df), dn = S.dunn(groups);
+      return {
+        verdict: V(r.p, a, 'At least one group differs significantly.', 'No significant difference between the groups.'),
+        stats: [['H', fmt(r.H, 3)], ['df', r.df], ['p', fmtP(r.p)], ['Critical χ²', fmt(cc, 3)], ['N', r.N]],
+        text: [`H = ${fmt(r.H, 2)} (corrected for ties), df = ${r.df}, ${pEq(r.p)}: ${sigWord(r.p, a)}. H ${r.H >= cc ? 'exceeds' : 'is below'} the critical value ${fmt(cc, 2)}.`, Math.min(...r.ns) < 5 ? 'Some groups have fewer than 5 values, so the chi-square approximation is rough; use a critical value table for H if your course provides one.' : ''],
+        tables: [{ title: 'Groups', head: ['Group', 'n', 'Median', 'Rank sum', 'Mean rank'], rows: labels.map((l, i) => [l, r.ns[i], fmt(r.medians[i]), fmt(r.Rs[i], 1), fmt(r.meanRanks[i], 2)]) }, { title: 'Pairwise comparisons (Dunn test, Bonferroni-adjusted)', head: ['Pair', 'z', 'Adjusted p', ''], rows: dn.map(c => [`${labels[c.i]} vs ${labels[c.j]}`, fmt(c.z, 2), fmtP(c.pAdj), c.pAdj < a ? { v: 'Differs', c: 'hl' } : 'n.s.']) }],
+        chart: chartGroups(groups, labels, { ylab: p.layout === 'long' ? p.val : 'Value' }), caption: 'Box = quartiles, line = median.',
+        report: `A Kruskal-Wallis test ${r.p < a ? 'showed a significant' : 'found no significant'} difference between the ${r.k} groups (H = ${fmt(r.H, 2)}, df = ${r.df}, ${pEq(r.p)}).`
+      };
+    }
+  },
+  {
+    id: 'friedman', cat: 'Compare groups', name: 'Friedman test (repeated measures)', guide: null,
+    what: 'Do three or more conditions differ when the same sites are measured under each? For example the same 10 sites in three seasons.',
+    help: H(['Three or more columns, one per condition, one row per site.', 'Every row must be the same site; rows with any blank are left out.'], ['H0: the conditions do not differ.', 'H1: at least one condition tends to give higher values.'], ['No normality needed. It also works for normal data (this app has no repeated-measures ANOVA).'], 'Site | Spring | Summer | Autumn, one row per site.'),
+    inputs: [{ k: 'cols', t: 'cols', num: 1, label: 'Condition columns (tick 3 or more)', min: 3 }],
+    run(p, a) {
+      need(p.cols && p.cols.length >= 3, 'Tick at least three columns.');
+      const cs = p.cols.map(numCol), rows = cs[0].map((_, i) => cs.map(c => c[i])).filter(r => r.every(Number.isFinite));
+      need(rows.length >= 3, 'Need at least 3 rows with numbers in every ticked column.');
+      const r = S.friedman(rows), cc = S.chiInv(1 - a, r.df);
+      return { verdict: V(r.p, a, 'At least one condition differs significantly.', 'No significant difference between the conditions.'), stats: [['χ²F', fmt(r.Q, 3)], ['df', r.df], ['p', fmtP(r.p)], ['Critical χ²', fmt(cc, 3)], ['Kendall’s W', fmt(r.W, 3)]], text: [`${r.n} sites × ${r.k} conditions. χ²F = ${fmt(r.Q, 2)}, df = ${r.df}, ${pEq(r.p)}: ${sigWord(r.p, a)}.`, `Kendall’s W = ${fmt(r.W, 2)} measures how consistently the sites rank the conditions (0 = no agreement, 1 = perfect).`], tables: [{ title: 'Conditions', head: ['Condition', 'Median', 'Rank sum', 'Mean rank'], rows: p.cols.map((c, j) => [c, fmt(S.median(rows.map(r => r[j]))), fmt(r.R[j], 1), fmt(r.meanRanks[j], 2)]) }], chart: chartGroups(p.cols.map((_, j) => rows.map(r => r[j])), p.cols, {}), report: `A Friedman test ${r.p < a ? 'showed a significant' : 'found no significant'} difference between the ${r.k} conditions (χ²F = ${fmt(r.Q, 2)}, df = ${r.df}, n = ${r.n}, ${pEq(r.p)}).` };
+    }
+  },
+  // ---- counts ----
+  {
+    id: 'chi_gof', cat: 'Counts in categories', name: 'Chi-square goodness-of-fit', guide: '07',
+    what: 'Do observed counts in categories differ from what you would expect? For example, are shops spread evenly across zones, or do landslides favour some rock types?',
+    help: H(['One column of counts (frequencies, whole numbers), one row per category. Not percentages or means.', 'Optional: a column of category names, and a column of expected counts or proportions (e.g. % of area on each rock type).', 'Every expected count should be 5 or more.'], ['H0: the counts follow the expected pattern.', 'H1: they do not.'], ['Counts must be independent: each item counted once.'], 'Category | Observed | Expected (optional)'),
+    inputs: [{ k: 'lab', t: 'col', label: 'Category names (optional)', opt0: 'None' }, { k: 'obs', t: 'col', num: 1, label: 'Observed counts' }, { k: 'exp', t: 'sel', label: 'Expected pattern', def: 'equal', opt: [['equal', 'Equal in every category'], ['col', 'From a column (counts, % or proportions)']] }, { k: 'ecol', t: 'col', num: 1, label: 'Expected column', show: p => p.exp === 'col', hint: 'Counts, percentages or proportions all work: they are rescaled to your total.' }],
+    run(p, a) {
+      const o = numCol(p.obs), e = p.exp === 'col' ? numCol(p.ecol) : null, idx = o.map((v, i) => i).filter(i => Number.isFinite(o[i]) && (!e || Number.isFinite(e[i])));
+      need(idx.length >= 2, 'Need at least two categories with counts.');
+      const obs = idx.map(i => o[i]); need(obs.every(v => v >= 0), 'Counts cannot be negative.');
+      const r = S.chiGof(obs, e ? idx.map(i => e[i]) : null), labs = rowLabels(p.lab, idx), cc = S.chiInv(1 - a, r.df);
+      need(r.exp.every(v => v > 0), 'Every expected value must be above zero.');
+      const notInt = obs.some(v => !Number.isInteger(v));
+      return { verdict: V(r.p, a, 'The counts differ significantly from the expected pattern.', 'No significant difference from the expected pattern.'), stats: [['χ²', fmt(r.chi, 3)], ['df', r.df], ['p', fmtP(r.p)], ['Critical χ²', fmt(cc, 3)], ['Total', r.N]], text: [`χ² = ${fmt(r.chi, 2)}, df = ${r.df}, ${pEq(r.p)}: ${sigWord(r.p, a)}.`, r.small ? `${r.small} expected count(s) are below 5, so the result is unreliable. Merge small categories and run it again.` : '', notInt ? 'Some “counts” are not whole numbers. Chi-square needs raw counts, not percentages or averages.' : '', 'Excel: CHISQ.TEST(observed, expected) gives the same p.'], tables: [{ title: 'Observed and expected', head: ['Category', 'Observed (O)', 'Expected (E)', 'O − E', '(O − E)²/E'], rows: labs.map((l, i) => [l, obs[i], fmt(r.exp[i], 2), fmt(obs[i] - r.exp[i], 2), fmt(r.parts[i], 3)]) }], chart: chartBars(labs, [{ v: obs, cls: 'bar', lab: 'Observed' }, { v: r.exp, cls: 'bar2', lab: 'Expected' }], {}), report: `The observed frequencies ${r.p < a ? 'differed significantly' : 'did not differ significantly'} from the expected distribution (χ² = ${fmt(r.chi, 2)}, df = ${r.df}, ${pEq(r.p)}).` };
+    }
+  },
+  {
+    id: 'chi_assoc', cat: 'Counts in categories', name: 'Chi-square test of association', guide: '07',
+    what: 'Are two sets of categories linked? For example land use and slope class, or flood awareness and age group.',
+    help: H(['Either a ready-made contingency table of counts (one column per category of one variable, one row per category of the other),', 'or raw records: two columns of category names, one row per item; the app builds the table.', 'Every expected count should be 5 or more (at most 20% of cells may be lower, none below 1).'], ['H0: the two variables are independent (no association).', 'H1: they are associated.'], ['Counts must be raw frequencies, each item in one cell only.', 'For a 2 × 2 table with small expected counts, use Fisher’s exact test.'], 'Table: Slope | Woodland | Arable | Pasture, one row per slope class.'),
+    inputs: [{ k: 'mode', t: 'sel', label: 'Your data are…', def: 'table', opt: [['table', 'A table of counts'], ['raw', 'Raw records (two category columns)']] }, { k: 'lab', t: 'col', label: 'Row names column (optional)', opt0: 'None', show: p => p.mode !== 'raw' }, { k: 'cols', t: 'cols', num: 1, label: 'Count columns (tick 2 or more)', show: p => p.mode !== 'raw', min: 2 }, { k: 'r', t: 'col', label: 'First category column', show: p => p.mode === 'raw' }, { k: 'c', t: 'col', label: 'Second category column', show: p => p.mode === 'raw' }],
+    run(p, a) {
+      const T = contingency(p), r = S.chiAssoc(T.tab), cc = S.chiInv(1 - a, r.df);
+      need(r.rs.every(v => v > 0) && r.cs.every(v => v > 0), 'A row or column of the table is all zeros. Remove it and try again.');
+      const fis = T.tab.length === 2 && T.tab[0].length === 2 ? S.fisher(T.tab) : null;
+      const pct = r.small / r.cells;
+      return {
+        verdict: V(r.p, a, 'Significant association between the two variables.', 'No significant association.'),
+        stats: [['χ²', fmt(r.chi, 3)], ['df', r.df], ['p', fmtP(r.p)], ['Critical χ²', fmt(cc, 3)], ['Cramér’s V', fmt(r.V, 3)]],
+        text: [`χ² = ${fmt(r.chi, 2)}, df = ${r.df}, ${pEq(r.p)}: ${sigWord(r.p, a)}. Cramér’s V = ${fmt(r.V, 2)} (0 = no association, 1 = perfect).`, r.small ? `${r.small} of ${r.cells} expected counts are below 5 (smallest ${fmt(r.minE, 2)}). ${pct > 0.2 || r.minE < 1 ? 'That breaks the rule, so the result is unreliable: merge categories' + (fis ? ' or use Fisher’s exact test (p = ' + fmtP(fis.p) + ')' : '') + '.' : 'That is within the usual rule (no more than 20% of cells, none below 1).'}` : 'All expected counts are 5 or more.', r.yates ? `With Yates’ continuity correction (common for 2 × 2 tables): χ² = ${fmt(r.yates.chi, 2)}, ${pEq(r.yates.p)}.` : '', 'Standardised residuals above +2 or below −2 show the cells that drive the association.'],
+        tables: [{ title: 'Observed (with totals)', head: ['', ...T.cn, 'Total'], rows: T.rn.map((n, i) => [n, ...T.tab[i], r.rs[i]]).concat([['Total', ...r.cs, r.N]]) }, { title: 'Expected counts', head: ['', ...T.cn], rows: T.rn.map((n, i) => [n, ...r.E[i].map(v => v < 5 ? { v: fmt(v, 2), c: 'warn' } : fmt(v, 2))]) }, { title: 'Standardised residuals (O − E)/√E', head: ['', ...T.cn], rows: T.rn.map((n, i) => [n, ...r.resid[i].map(v => Math.abs(v) >= 2 ? { v: fmt(v, 2), c: 'hl' } : fmt(v, 2))]) }],
+        chart: chartBars(T.rn, T.cn.map((c, j) => ({ v: T.tab.map(rw => rw[j]), cls: 'bar' + (j % 4 ? j % 4 + 1 : ''), lab: c })), {}),
+        report: `There was ${r.p < a ? 'a significant' : 'no significant'} association between the two variables (χ² = ${fmt(r.chi, 2)}, df = ${r.df}, ${pEq(r.p)}, Cramér’s V = ${fmt(r.V, 2)}).`
+      };
+    }
+  },
+  {
+    id: 'fisher', cat: 'Counts in categories', name: 'Fisher’s exact test (2 × 2)', guide: null,
+    what: 'Are two yes/no variables linked when counts are small? The exact alternative to chi-square for 2 × 2 tables.',
+    help: H(['A 2 × 2 table of counts: type the four numbers, point to two count columns with two rows, or use two category columns with two categories each.'], ['H0: no association between the two variables.', 'H1: there is an association.'], ['Use when any expected count in a 2 × 2 chi-square is below 5.'], null),
+    inputs: [{ k: 'mode', t: 'sel', label: 'Your data are…', def: 'type', opt: [['type', 'Four numbers I will type'], ['table', 'A 2 × 2 table in my data'], ['raw', 'Raw records (two category columns)']] }, { k: 'n11', t: 'num', label: 'Row 1, column 1', show: p => p.mode === 'type', def: 8 }, { k: 'n12', t: 'num', label: 'Row 1, column 2', show: p => p.mode === 'type', def: 2 }, { k: 'n21', t: 'num', label: 'Row 2, column 1', show: p => p.mode === 'type', def: 1 }, { k: 'n22', t: 'num', label: 'Row 2, column 2', show: p => p.mode === 'type', def: 5 }, { k: 'lab', t: 'col', label: 'Row names column (optional)', opt0: 'None', show: p => p.mode === 'table' }, { k: 'cols', t: 'cols', num: 1, label: 'The two count columns', show: p => p.mode === 'table', min: 2 }, { k: 'r', t: 'col', label: 'First category column', show: p => p.mode === 'raw' }, { k: 'c', t: 'col', label: 'Second category column', show: p => p.mode === 'raw' }],
+    run(p, a) {
+      let T;
+      if (p.mode === 'type') { const v = [p.n11, p.n12, p.n21, p.n22].map(Number); need(v.every(x => Number.isInteger(x) && x >= 0), 'Type four whole-number counts.'); T = { tab: [[v[0], v[1]], [v[2], v[3]]], rn: ['Row 1', 'Row 2'], cn: ['Column 1', 'Column 2'] }; }
+      else T = contingency(p);
+      need(T.tab.length === 2 && T.tab[0].length === 2, `Fisher’s test here needs a 2 × 2 table; yours is ${T.tab.length} × ${T.tab[0].length}. Use the chi-square test of association.`);
+      const r = S.fisher(T.tab), c = S.chiAssoc(T.tab);
+      return { verdict: V(r.p, a, 'Significant association between the two variables.', 'No significant association.'), stats: [['p (exact, two-tailed)', fmtP(r.p)], ['Odds ratio', fmt(r.oddsRatio, 3)], ['N', c.N]], text: [`Fisher’s exact ${pEq(r.p)}: ${sigWord(r.p, a)}.`, `Odds ratio ${fmt(r.oddsRatio, 2)}: the odds of “${T.cn[0]}” are ${fmt(r.oddsRatio, 2)} times as high in “${T.rn[0]}” as in “${T.rn[1]}”.`], tables: [{ title: 'Table', head: ['', ...T.cn, 'Total'], rows: T.rn.map((n, i) => [n, ...T.tab[i], c.rs[i]]).concat([['Total', ...c.cs, c.N]]) }], report: `Fisher’s exact test ${r.p < a ? 'showed a significant' : 'found no significant'} association (${pEq(r.p)}, odds ratio ${fmt(r.oddsRatio, 2)}, N = ${c.N}).` };
+    }
+  },
+  // ---- relationships ----
+  {
+    id: 'pearson', cat: 'Relationships', name: 'Pearson’s correlation', guide: '08',
+    what: 'How strong is the straight-line relationship between two continuous variables? For example river velocity and discharge.',
+    help: H(['Two columns of continuous measurements, one row per site (paired values).', 'At least 10 pairs is sensible; rows with a blank are left out.'], ['H0: no linear correlation in the population (ρ = 0).', 'H1: there is a correlation.'], ['Both variables roughly normal, relationship roughly straight (look at the scatter graph), no extreme outliers. Otherwise use Spearman’s rank.', 'Correlation does not show cause.'], 'Site | Variable X | Variable Y'),
+    inputs: [{ k: 'x', t: 'col', num: 1, label: 'X variable' }, { k: 'y', t: 'col', num: 1, label: 'Y variable' }, { k: 'lab', t: 'col', label: 'Point labels (optional)', opt0: 'None' }, { ...TAILS, opt: [['two', 'Two-tailed: there is a correlation'], ['gt', 'One-tailed: positive correlation'], ['lt', 'One-tailed: negative correlation']] }],
+    run(p, a) {
+      const { x, y, rows, dropped } = pairs(p.x, p.y, 4), r = S.pearson(x, y), pp = tailP(r.p, r.r, p.tails), lr = S.linreg(x, y);
+      const str = v => { const m = Math.abs(v); return m < 0.2 ? 'very weak' : m < 0.4 ? 'weak' : m < 0.6 ? 'moderate' : m < 0.8 ? 'strong' : 'very strong'; };
+      return { verdict: V(pp, a, `Significant ${r.r > 0 ? 'positive' : 'negative'} correlation.`, 'No significant correlation.'), stats: [['r', fmt(r.r, 3)], ['r²', fmt(r.r2, 3)], ['p (' + tailNote(p.tails) + ')', fmtP(pp)], ['n', r.n], ['Critical r (two-tailed)', fmt(r.rcrit, 3)]], text: [`r = ${fmt(r.r, 3)}: a ${str(r.r)} ${r.r > 0 ? 'positive' : 'negative'} relationship. t(${r.df}) = ${fmt(r.t, 2)}, ${pEq(pp)}: ${sigWord(pp, a)}.`, `r² = ${fmt(r.r2, 2)}: ${fmt(r.r2 * 100, 1)}% of the variation in ${p.y} is accounted for by ${p.x}. 95% confidence interval for r: ${fmt(r.ciLo, 2)} to ${fmt(r.ciHi, 2)}.`, dropped ? `${dropped} row(s) with a blank were left out.` : '', 'Excel: CORREL(x, y) or PEARSON(x, y).'], chart: chartXY([{ x, y, labels: rowLabels(p.lab, rows) }, { x: ext(x, 0), y: ext(x, 0).map(v => lr.a + lr.b * v), kind: 'line', cls: 'ln2' }], { xlab: p.x, ylab: p.y }), caption: 'Line = least-squares best fit.', report: `There was a ${pp < a ? 'significant' : 'non-significant'} ${str(r.r)} ${r.r > 0 ? 'positive' : 'negative'} correlation between ${p.x} and ${p.y} (Pearson’s r = ${fmt(r.r, 2)}, n = ${r.n}, ${pEq(pp)}).` };
+    }
+  },
+  {
+    id: 'spearman', cat: 'Relationships', name: 'Spearman’s rank correlation', guide: '09',
+    what: 'Is there a consistent rise or fall between two variables? Works for ranks, skewed data and curved (but one-directional) relationships.',
+    help: H(['Two columns of values that can be ranked, one row per site.', 'At least 7 pairs; 10–30 is typical for fieldwork.'], ['H0: no correlation between the ranks.', 'H1: there is a correlation.'], ['No normality needed. The relationship should be monotonic (consistently up or down).', 'For fewer than about 10 pairs, compare rs with a critical value table if your course uses one; the p here uses the t approximation.'], 'Site | Variable X | Variable Y'),
+    inputs: [{ k: 'x', t: 'col', num: 1, label: 'X variable' }, { k: 'y', t: 'col', num: 1, label: 'Y variable' }, { k: 'lab', t: 'col', label: 'Point labels (optional)', opt0: 'None' }, { ...TAILS, opt: [['two', 'Two-tailed: there is a correlation'], ['gt', 'One-tailed: positive correlation'], ['lt', 'One-tailed: negative correlation']] }],
+    run(p, a) {
+      const { x, y, rows } = pairs(p.x, p.y, 4), r = S.spearman(x, y), pp = tailP(r.p, r.rho, p.tails), labs = rowLabels(p.lab, rows);
+      return { verdict: V(pp, a, `Significant ${r.rho > 0 ? 'positive' : 'negative'} correlation.`, 'No significant correlation.'), stats: [['rs', fmt(r.rho, 3)], ['n', r.n], ['Σd²', fmt(r.d2, 2)], ['p (' + tailNote(p.tails) + ')', fmtP(pp)]], text: [`rs = ${fmt(r.rho, 3)}, n = ${r.n}, ${pEq(pp)}: ${sigWord(pp, a)}.`, r.ties ? `There are tied values, so rs is calculated as Pearson’s r on the ranks (the textbook formula 1 − 6Σd²/(n³ − n) gives ${fmt(r.rhoSimple, 3)}, slightly different because of ties).` : `Using 1 − 6Σd²/(n³ − n) = ${fmt(r.rhoSimple, 3)}.`, r.n < 10 ? 'With fewer than 10 pairs, check rs against a critical value table.' : ''], tables: [{ title: 'Ranking table (rank 1 = smallest; ties share the average rank)', head: ['Label', p.x, 'Rank X', p.y, 'Rank Y', 'd', 'd²'], rows: x.map((v, i) => [labs[i], fmt(v), fmt(r.rx[i], 1), fmt(y[i]), fmt(r.ry[i], 1), fmt(r.rx[i] - r.ry[i], 1), fmt((r.rx[i] - r.ry[i]) ** 2, 2)]) }], chart: chartXY([{ x, y, labels: labs }], { xlab: p.x, ylab: p.y }), caption: 'Rank 1 is the smallest value here. Some textbooks rank the largest as 1: rs comes out the same either way, as long as both columns are ranked the same way.', report: `There was a ${pp < a ? 'significant' : 'non-significant'} ${r.rho > 0 ? 'positive' : 'negative'} correlation between ${p.x} and ${p.y} (Spearman’s rs = ${fmt(r.rho, 2)}, n = ${r.n}, ${pEq(pp)}).` };
+    }
+  },
+  {
+    id: 'linreg', cat: 'Relationships', name: 'Simple linear regression and residuals', guide: '10',
+    what: 'Fit a best-fit line to predict one variable from another, and find the places that do not fit (residuals).',
+    help: H(['Two columns of continuous data, one row per site. X = the explanatory (independent) variable, Y = the response (dependent).', 'At least 10 rows is sensible.'], ['H0: the slope is zero (X does not predict Y).', 'H1: the slope is not zero.'], ['Relationship roughly straight; residuals roughly normal with even spread. Large standardised residuals (beyond ±2) are places worth mapping and explaining.'], 'Place | X | Y'),
+    inputs: [{ k: 'x', t: 'col', num: 1, label: 'X (explanatory) variable' }, { k: 'y', t: 'col', num: 1, label: 'Y (response) variable' }, { k: 'lab', t: 'col', label: 'Place names (optional)', opt0: 'None' }, { k: 'pred', t: 'num', label: 'Predict Y for this X (optional)' }],
+    run(p, a) {
+      const { x, y, rows } = pairs(p.x, p.y, 4), r = S.linreg(x, y), labs = rowLabels(p.lab, rows), wr = S.shapiro(r.res);
+      const big = r.stdRes.map((v, i) => [v, i]).filter(e => Math.abs(e[0]) >= 2);
+      const pr = p.pred !== '' && p.pred != null && Number.isFinite(+p.pred) ? r.a + r.b * +p.pred : null;
+      return {
+        verdict: V(r.pb, a, `${p.x} significantly predicts ${p.y}.`, `${p.x} does not significantly predict ${p.y}.`),
+        stats: [['Equation', `y = ${fmt(r.a, 4)} ${r.b < 0 ? '−' : '+'} ${fmt(Math.abs(r.b), 4)}x`], ['R²', fmt(r.r2, 3)], ['p (slope)', fmtP(r.pb)], ['n', r.n], ...(pr !== null ? [[`Predicted Y at X = ${p.pred}`, fmt(pr, 4)]] : [])],
+        text: [`For every 1-unit rise in ${p.x}, ${p.y} changes by ${fmt(r.b, 4)} (SE ${fmt(r.seb, 4)}; t(${r.df}) = ${fmt(r.tb, 2)}, ${pEq(r.pb)}). R² = ${fmt(r.r2, 3)}: the line accounts for ${fmt(r.r2 * 100, 1)}% of the variation in ${p.y}.`, pr !== null && (+p.pred < Math.min(...x) || +p.pred > Math.max(...x)) ? `Careful: X = ${p.pred} lies outside your data (${fmt(Math.min(...x))} to ${fmt(Math.max(...x))}), so the prediction is an extrapolation.` : '', big.length ? `${big.length} place(s) have standardised residuals beyond ±2: ${big.map(e => labs[e[1]] + ' (' + fmt(e[0], 2) + ')').join(', ')}. These fit the line least well.` : 'No standardised residual is beyond ±2.', wr ? `Residual normality: Shapiro-Wilk ${pEq(wr.p)}.` : '', 'Excel: SLOPE, INTERCEPT, RSQ, or Data Analysis › Regression.'],
+        tables: [{ title: 'Coefficients', head: ['Term', 'Value', 'Std error', 't', 'p'], rows: [['Intercept', fmt(r.a, 4), fmt(r.sea, 4), fmt(r.ta, 3), fmtP(r.pa)], [p.x + ' (slope)', fmt(r.b, 4), fmt(r.seb, 4), fmt(r.tb, 3), fmtP(r.pb)]] }, { title: 'Residuals (standardised = residual ÷ standard error of the estimate)', head: ['Place', p.x, p.y, 'Predicted', 'Residual', 'Std residual'], rows: x.map((v, i) => [labs[i], fmt(v), fmt(y[i]), fmt(r.fit[i], 3), fmt(r.res[i], 3), Math.abs(r.stdRes[i]) >= 2 ? { v: fmt(r.stdRes[i], 2), c: 'hl' } : fmt(r.stdRes[i], 2)]) }],
+        chart: chartXY([{ x, y, labels: labs }, { x: ext(x, 0), y: ext(x, 0).map(v => r.a + r.b * v), kind: 'line', cls: 'ln2' }], { xlab: p.x, ylab: p.y, post: f => big.map(e => `<circle class="ring" cx="${f.X(x[e[1]])}" cy="${f.Y(y[e[1]])}" r="9"/>`).join('') }), caption: 'Line = best fit. Ringed points have standardised residuals beyond ±2.',
+        report: `${p.y} was ${r.pb < a ? 'significantly' : 'not significantly'} related to ${p.x} (y = ${fmt(r.a, 3)} ${r.b < 0 ? '−' : '+'} ${fmt(Math.abs(r.b), 3)}x; R² = ${fmt(r.r2, 2)}, F(1, ${r.df}) = ${fmt(r.F, 2)}, ${pEq(r.pb)}).`
+      };
+    }
+  },
+  {
+    id: 'mlr', cat: 'Relationships', name: 'Multiple linear regression', guide: '11',
+    what: 'Predict one variable from two or more others at once, and see which matter when the others are held constant.',
+    help: H(['One Y (response) column and two or more X (explanatory) columns of continuous data, one row per place.', 'At least 10–15 rows for each X variable is a good rule.'], ['For each X: H0 its coefficient is zero. For the model: H0 none of the Xs predict Y.'], ['Residuals roughly normal; Xs not too closely related to each other (VIF under about 5).'], 'Place | Y | X1 | X2 | X3'),
+    inputs: [{ k: 'y', t: 'col', num: 1, label: 'Y (response) variable' }, { k: 'xs', t: 'cols', num: 1, label: 'X (explanatory) variables — tick 2 or more', min: 2 }, { k: 'lab', t: 'col', label: 'Place names (optional)', opt0: 'None' }],
+    run(p, a) {
+      need(p.xs && p.xs.length >= 1, 'Tick at least one X variable.'); need(!p.xs.includes(p.y), 'Y cannot also be an X variable.');
+      const cols = [p.y, ...p.xs].map(numCol), rows = cols[0].map((_, i) => i).filter(i => cols.every(c => Number.isFinite(c[i])));
+      need(rows.length > p.xs.length + 2, `Need more rows than X variables plus 2 (found ${rows.length} complete rows).`);
+      const y = rows.map(i => cols[0][i]), X = cols.slice(1).map(c => rows.map(i => c[i])), r = S.mlr(X, y);
+      need(r, 'The X variables are perfectly related to each other (or one is constant), so the model cannot be fitted. Remove one.');
+      const labs = rowLabels(p.lab, rows), names = ['Intercept', ...p.xs];
+      return {
+        verdict: V(r.pF, a, 'The model significantly predicts ' + p.y + '.', 'The model does not significantly predict ' + p.y + '.'),
+        stats: [['R²', fmt(r.r2, 3)], ['Adjusted R²', fmt(r.adj, 3)], ['F', fmt(r.F, 3)], ['p (model)', fmtP(r.pF)], ['n', r.n]],
+        text: [`F(${r.dfm}, ${r.df}) = ${fmt(r.F, 2)}, ${pEq(r.pF)}. Adjusted R² = ${fmt(r.adj, 3)}: the model accounts for about ${fmt(r.adj * 100, 1)}% of the variation in ${p.y}.`, 'Equation: ' + p.y + ' = ' + fmt(r.beta[0], 4) + p.xs.map((n, i) => ` ${r.beta[i + 1] < 0 ? '−' : '+'} ${fmt(Math.abs(r.beta[i + 1]), 4)} × ${n}`).join(''), `Significant predictors: ${p.xs.filter((_, i) => r.p[i + 1] < a).join(', ') || 'none on their own'}.`, r.vif.some(v => v > 5) ? 'Some VIFs are above 5: those X variables overlap strongly, so their individual coefficients are unstable.' : ''],
+        tables: [{ title: 'Coefficients', head: ['Term', 'Coefficient', 'Std error', 't', 'p', 'VIF'], rows: names.map((n, i) => [n, fmt(r.beta[i], 4), fmt(r.se[i], 4), fmt(r.t[i], 3), r.p[i] < a && i ? { v: fmtP(r.p[i]), c: 'hl' } : fmtP(r.p[i]), i ? fmt(r.vif[i - 1], 2) : '']) }, { title: 'Residuals', head: ['Place', 'Observed', 'Predicted', 'Residual', 'Std residual'], rows: y.map((v, i) => [labs[i], fmt(v), fmt(r.fit[i], 3), fmt(r.res[i], 3), Math.abs(r.stdRes[i]) >= 2 ? { v: fmt(r.stdRes[i], 2), c: 'hl' } : fmt(r.stdRes[i], 2)]) }],
+        chart: chartXY([{ x: r.fit, y, labels: labs }, { x: ext(y, 0), y: ext(y, 0), kind: 'line', cls: 'ln2' }], { xlab: 'Predicted ' + p.y, ylab: 'Observed ' + p.y }), caption: 'Points on the line are predicted perfectly.',
+        report: `A multiple regression of ${p.y} on ${p.xs.join(', ')} ${r.pF < a ? 'was significant' : 'was not significant'} (F(${r.dfm}, ${r.df}) = ${fmt(r.F, 2)}, ${pEq(r.pF)}, adjusted R² = ${fmt(r.adj, 2)}).`
+      };
+    }
+  },
+  // ---- time ----
+  {
+    id: 'trend', cat: 'Time and extremes', name: 'Trend over time (moving average, Mann-Kendall, Sen’s slope)', guide: '12',
+    what: 'Smooth a time series and test for a rising or falling trend without assuming normal data.',
+    help: H(['One column of values in time order (e.g. annual rainfall). Optional: a column of years or dates as numbers.', 'At least 10 time points; 20+ is better.'], ['H0: no monotonic trend.', 'H1: values tend to rise (or fall) over time.'], ['Values should be independent from one time to the next; strong year-to-year persistence makes the test over-confident.'], 'Year | Value, one row per year, in order.'),
+    inputs: [{ k: 'y', t: 'col', num: 1, label: 'Values' }, { k: 't', t: 'col', num: 1, label: 'Time (years or dates as numbers, optional)', opt0: 'Use row order 1, 2, 3…' }, { k: 'w', t: 'num', label: 'Moving average window', def: 5 }, { k: 'cen', t: 'sel', label: 'Moving average position', def: 'c', opt: [['c', 'Centred (odd windows)'], ['t', 'Trailing (as Excel’s Data Analysis tool)']] }],
+    run(p, a) {
+      let y, t;
+      if (p.t) { const d = pairs(p.t, p.y, 4); t = d.x; y = d.y; const o = t.map((_, i) => i).sort((i, j) => t[i] - t[j]); t = o.map(i => t[i]); y = o.map(i => y[i]); }
+      else { y = vals(p.y, 4); t = y.map((_, i) => i + 1); }
+      const w = Math.max(2, Math.round(+p.w || 3)), cen = p.cen === 'c'; need(!cen || w % 2 === 1, 'A centred moving average needs an odd window (3, 5, 7…).'); need(w < y.length, 'The window is longer than the series.');
+      const r = S.mannKendall(y, t), ma = S.movingAvg(y, w, cen), unit = p.t ? 'per unit of ' + p.t : 'per time step';
+      return {
+        verdict: V(r.p, a, `Significant ${r.S > 0 ? 'upward' : 'downward'} trend.`, 'No significant trend.'),
+        stats: [['Mann-Kendall S', r.S], ['z', fmt(r.z, 3)], ['p', fmtP(r.p)], ['Kendall’s τ', fmt(r.tau, 3)], ['Sen’s slope', fmt(r.sen, 4)]],
+        text: [`S = ${r.S}, Var(S) = ${fmt(r.varS, 1)}, z = ${fmt(r.z, 2)}, ${pEq(r.p)}: ${sigWord(r.p, a)}.`, `Sen’s slope = ${fmt(r.sen, 4)} ${unit} (the median of all ${r.n * (r.n - 1) / 2} pairwise slopes; robust to outliers). Over the ${fmt(t[t.length - 1] - t[0])} ${p.t ? 'units' : 'steps'} of record that is a change of about ${fmt(r.sen * (t[t.length - 1] - t[0]), 3)}.`],
+        tables: [{ title: `${w}-point ${cen ? 'centred' : 'trailing'} moving average`, head: [p.t || 'Time step', p.y, 'Moving average'], rows: t.map((v, i) => [fmt(v), fmt(y[i]), fmt(ma[i], 3)]) }],
+        chart: chartXY([{ x: t, y, kind: 'line', cls: 'ln3' }, { x: t, y, r: 3 }, { x: t, y: ma, kind: 'line', cls: 'ln' }, { x: [t[0], t[t.length - 1]], y: [r.intercept + r.sen * t[0], r.intercept + r.sen * t[t.length - 1]], kind: 'line', cls: 'ln2' }], { xlab: p.t || 'Time step', ylab: p.y, legend: [['ln3k', 'Values'], ['lnk', 'Moving average'], ['ln2k', 'Sen’s slope']] }),
+        report: `A Mann-Kendall test ${r.p < a ? 'showed a significant' : 'found no significant'} ${r.S > 0 ? 'upward' : 'downward'} trend in ${p.y} (S = ${r.S}, z = ${fmt(r.z, 2)}, ${pEq(r.p)}; Sen’s slope ${fmt(r.sen, 3)} ${unit}).`
+      };
+    }
+  },
+  {
+    id: 'magfreq', cat: 'Time and extremes', name: 'Magnitude-frequency (return periods)', guide: '13',
+    what: 'How often is an event of a given size likely? Rank annual maxima (floods, storms, rainfall) and estimate return periods.',
+    help: H(['One column of event sizes, usually the largest event in each year (annual maximum series). Optional: a column of years.', 'At least 10 years; 30+ before trusting estimates beyond the record.'], null, ['Return period T = (n + 1) / m, where m is the rank (1 = largest) and n the number of years (Weibull formula).', 'Estimates beyond about twice the record length are guesses: say so.'], 'Year | Annual maximum'),
+    inputs: [{ k: 'y', t: 'col', num: 1, label: 'Magnitudes (e.g. annual peak flow)' }, { k: 'lab', t: 'col', label: 'Years or labels (optional)', opt0: 'None' }, { k: 'T', t: 'num', label: 'Estimate the event for a return period of (years)', def: 100 }],
+    run(p) {
+      const raw = numCol(p.y), idx = raw.map((v, i) => i).filter(i => Number.isFinite(raw[i])); need(idx.length >= 3, 'Need at least 3 values.');
+      const labs = rowLabels(p.lab, idx), n = idx.length, o = idx.map((_, k) => k).sort((i, j) => raw[idx[j]] - raw[idx[i]]);
+      const m = o.map((_, k) => k + 1), mag = o.map(k => raw[idx[k]]), T = m.map(r => (n + 1) / r), lnT = T.map(Math.log), fit = S.linreg(lnT, mag);
+      const Tq = +p.T || 100, est = fit.a + fit.b * Math.log(Tq);
+      const xt = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].filter(v => v >= 1 && v <= Math.max(Tq, (n + 1)) * 1.5).map(v => [Math.log(v), String(v)]);
+      return {
+        stats: [['Years of record', n], ['Largest event', fmt(mag[0])], ['Its return period', fmt(T[0], 1) + ' yr'], [`Estimated ${Tq}-year event`, fmt(est, 2)], ['Fit R²', fmt(fit.r2, 3)]],
+        text: [`The largest event (${fmt(mag[0])}, ${labs[o[0]]}) has an estimated return period of ${fmt(T[0], 1)} years: a ${fmt(100 / T[0], 1)}% chance of being equalled or exceeded in any one year.`, `A straight line fitted to magnitude against ln(T) (y = ${fmt(fit.a, 3)} + ${fmt(fit.b, 3)} ln T, R² = ${fmt(fit.r2, 2)}) gives a ${Tq}-year event of about ${fmt(est, 2)}.`, Tq > 2 * n ? `That is an extrapolation well beyond the ${n}-year record, so treat it as a rough guide only.` : '', 'Chance of at least one T-year event in L years = 1 − (1 − 1/T)^L. For example a 100-year flood has a ' + fmt((1 - (0.99) ** 30) * 100, 0) + '% chance in 30 years.'],
+        tables: [{ title: 'Ranked events', head: ['Rank (m)', 'Year / label', 'Magnitude', 'Return period T (yr)', 'Annual exceedance probability (%)'], rows: o.map((k, j) => [m[j], labs[k], fmt(mag[j]), fmt(T[j], 2), fmt(100 / T[j], 1)]) }],
+        chart: chartXY([{ x: lnT, y: mag, labels: o.map(k => labs[k]) }, { x: [0, Math.log(Math.max(Tq, n + 1))], y: [fit.a, fit.a + fit.b * Math.log(Math.max(Tq, n + 1))], kind: 'line', cls: 'ln2' }], { xl: [0, Math.log(Math.max(Tq, n + 1)) * 1.05], xticks: xt, xlab: 'Return period (years, log scale)', ylab: p.y }),
+        report: `Over ${n} years, the largest ${p.y} (${fmt(mag[0])}) had an estimated return period of ${fmt(T[0], 1)} years; a log-linear fit suggests a ${Tq}-year event of about ${fmt(est, 3)}${Tq > 2 * n ? ' (an extrapolation beyond the record)' : ''}.`
+      };
+    }
+  },
+  // ---- spatial ----
+  {
+    id: 'nn', cat: 'Spatial patterns', name: 'Nearest neighbour analysis', guide: '14',
+    what: 'Is a pattern of points clustered, random or regular? For example dolines, settlements or shops.',
+    help: H(['x and y coordinates of every point in metres or km (e.g. eastings and northings), not latitude/longitude. Or a column of nearest-neighbour distances you measured.', 'The study area in the same units squared.', 'Ideally 25–30+ points.'], ['H0: the points are randomly distributed.', 'H1: they are clustered or regular.'], ['The area you choose changes Rn a lot: define it on independent grounds and state it.', 'Points near the edge may have their true nearest neighbour outside the area.'], 'Point | X | Y'),
+    inputs: [{ k: 'mode', t: 'sel', label: 'Your data are…', def: 'xy', opt: [['xy', 'x, y coordinates'], ['d', 'Nearest-neighbour distances I measured']] }, { k: 'x', t: 'col', num: 1, label: 'X coordinate', show: p => p.mode !== 'd' }, { k: 'y', t: 'col', num: 1, label: 'Y coordinate', show: p => p.mode !== 'd' }, { k: 'd', t: 'col', num: 1, label: 'Distance column', show: p => p.mode === 'd' }, { k: 'area', t: 'num', label: 'Study area (units²)', hint: 'For example a 10 km × 10 km square = 100 km². Must use the same units as the coordinates.' }],
+    run(p, a) {
+      need(+p.area > 0, 'Type the area of the study region.');
+      let d, x, y, nn;
+      if (p.mode === 'd') d = vals(p.d, 2);
+      else { ({ x, y } = pairs(p.x, p.y, 2)); d = S.nnFromXY(x, y); }
+      const r = S.nearestNeighbour(d, +p.area), pat = r.Rn < 0.9 ? 'clustered' : r.Rn > 1.1 ? 'regular (dispersed)' : 'close to random';
+      const scale = `<div class="scale"><div class="track"><i style="left:${Math.min(100, r.Rn / 2.15 * 100)}%"></i></div><div class="lbls"><span>0 clustered</span><span style="left:${100 / 2.15}%">1 random</span><span>2.15 regular</span></div></div>`;
+      let chart = null;
+      if (x) { const nnIdx = x.map((xi, i) => { let b = -1, m = Infinity; x.forEach((xj, j) => { if (j !== i) { const dd = Math.hypot(xi - xj, y[i] - y[j]); if (dd < m) { m = dd; b = j; } } }); return b; }); chart = chartXY([{ x, y }], { equal: 1, xlab: p.x, ylab: p.y, pre: f => nnIdx.map((j, i) => `<line class="nnl" x1="${f.X(x[i])}" y1="${f.Y(y[i])}" x2="${f.X(x[j])}" y2="${f.Y(y[j])}"/>`).join('') }); }
+      return {
+        verdict: V(r.p, a, `Significantly ${r.Rn < 1 ? 'clustered' : 'regular'} (Rn = ${fmt(r.Rn, 2)}).`, `Not significantly different from random (Rn = ${fmt(r.Rn, 2)}).`), html: scale,
+        stats: [['Rn', fmt(r.Rn, 3)], ['Mean observed distance', fmt(r.dobs, 4)], ['Expected if random', fmt(r.dexp, 4)], ['z', fmt(r.z, 3)], ['p (two-tailed)', fmtP(r.p)]],
+        text: [`n = ${r.n} points in ${fmt(r.area)} units². Mean nearest-neighbour distance ${fmt(r.dobs, 3)} against ${fmt(r.dexp, 3)} expected for a random pattern, so Rn = ${fmt(r.Rn, 2)}: ${pat}.`, `z = ${fmt(r.z, 2)} (SE ${fmt(r.se, 4)}), ${pEq(r.p)}: ${sigWord(r.p, a)}. Compare |z| with 1.96 (0.05 level) or 2.58 (0.01 level).`, r.n < 25 ? 'Fewer than 25 points: only strong patterns will reach significance.' : ''],
+        tables: x ? [{ title: 'Nearest-neighbour distances', head: ['Point', p.x, p.y, 'Nearest distance'], rows: x.map((v, i) => [i + 1, fmt(v), fmt(y[i]), fmt(d[i], 4)]) }] : [],
+        chart, caption: chart ? 'Each line joins a point to its nearest neighbour. Axes use equal scales.' : null,
+        report: `The ${r.n} points showed a ${r.p < a ? 'significantly ' : ''}${pat} pattern (Rn = ${fmt(r.Rn, 2)}; mean observed distance ${fmt(r.dobs, 2)} against ${fmt(r.dexp, 2)} expected; z = ${fmt(r.z, 2)}, ${pEq(r.p)}).`
+      };
+    }
+  },
+  {
+    id: 'quadrat', cat: 'Spatial patterns', name: 'Quadrat analysis (variance-to-mean ratio)', guide: '15',
+    what: 'Are features clustered, random or regular, using counts in equal-sized quadrats or grid squares?',
+    help: H(['One column of counts: the number of features in each quadrat. Include the zeros.', 'All quadrats the same size. 30+ quadrats is good.'], ['H0: random (Poisson) pattern, VMR = 1.', 'H1: clustered (VMR > 1) or regular (VMR < 1).'], ['The quadrat size changes the answer: pick it for a reason, and roughly so the mean is 1–3 per quadrat.'], 'Quadrat | Count'),
+    inputs: [{ k: 'c', t: 'col', num: 1, label: 'Counts per quadrat' }],
+    run(p, a) {
+      const c = vals(p.c, 3); need(c.every(v => v >= 0 && Number.isInteger(v)), 'Quadrat counts must be whole numbers of features (0, 1, 2…), one per quadrat.'); need(S.mean(c) > 0, 'All the counts are zero.');
+      need(Math.max(...c) <= 200, 'Some “counts” are over 200 per quadrat: is this really a column of quadrat counts?');
+      const r = S.quadrat(c), pat = r.vmr < 1 ? 'regular' : 'clustered', mx = Math.max(...c), k = [...Array(mx + 1).keys()], obs = k.map(v => c.filter(x => x === v).length);
+      const pois = k.map(v => r.n * Math.exp(-r.mean + v * Math.log(r.mean) - S.lgamma(v + 1)));
+      return {
+        verdict: V(r.p, a, `Significantly ${pat} (VMR = ${fmt(r.vmr, 2)}).`, `Not significantly different from random (VMR = ${fmt(r.vmr, 2)}).`),
+        stats: [['VMR', fmt(r.vmr, 3)], ['Mean', fmt(r.mean, 3)], ['Variance', fmt(r.variance, 3)], ['χ² index', fmt(r.chi, 3)], ['p (two-tailed)', fmtP(r.p)]],
+        text: [`${r.n} quadrats, ${r.total} features. Variance ${fmt(r.variance, 3)} ÷ mean ${fmt(r.mean, 3)} = VMR ${fmt(r.vmr, 2)} (1 = random, above 1 = clustered, below 1 = regular).`, `Index of dispersion χ² = (n − 1) × VMR = ${fmt(r.chi, 2)} with ${r.df} df. A random pattern gives χ² between ${fmt(r.lo, 2)} and ${fmt(r.hi, 2)} at the 0.05 level. ${pEq(r.p)}: ${sigWord(r.p, a)}.`],
+        tables: [{ title: 'Observed frequencies and a random (Poisson) expectation', head: ['Features per quadrat', 'Observed quadrats', 'Expected if random'], rows: k.map((v, i) => [v, obs[i], fmt(pois[i], 2)]) }],
+        chart: chartBars(k, [{ v: obs, cls: 'bar', lab: 'Observed' }, { v: pois, cls: 'bar2', lab: 'Expected if random' }], { xlab: 'Features per quadrat', ylab: 'Number of quadrats' }),
+        report: `Quadrat counts showed a ${r.p < a ? 'significantly ' : ''}${r.p < a ? pat : 'random'} pattern (VMR = ${fmt(r.vmr, 2)}, χ² = ${fmt(r.chi, 2)}, df = ${r.df}, ${pEq(r.p)}).`
+      };
+    }
+  },
+  {
+    id: 'meancentre', cat: 'Spatial patterns', name: 'Mean centre and standard distance', guide: '16',
+    what: 'Find the average location of a set of points and how spread out they are, and whether the centre moved between two dates.',
+    help: H(['x and y coordinates in metres or km. Optional: a weight for each point (e.g. population) and a group column (e.g. year) to compare centres.'], null, ['Standard distance is the spatial equivalent of the standard deviation: about two-thirds of points lie within one standard distance of the centre if the pattern is roughly circular.'], 'Place | X | Y | Weight | Year'),
+    inputs: [{ k: 'x', t: 'col', num: 1, label: 'X coordinate' }, { k: 'y', t: 'col', num: 1, label: 'Y coordinate' }, { k: 'w', t: 'col', num: 1, label: 'Weight (optional)', opt0: 'None (all points equal)' }, { k: 'g', t: 'col', label: 'Group, e.g. year (optional)', opt0: 'None' }],
+    run(p) {
+      const X = numCol(p.x), Y = numCol(p.y), Wt = p.w ? numCol(p.w) : null, G = p.g ? rawCol(p.g) : null;
+      const idx = X.map((_, i) => i).filter(i => Number.isFinite(X[i]) && Number.isFinite(Y[i]) && (!Wt || (Number.isFinite(Wt[i]) && Wt[i] >= 0)));
+      need(idx.length >= 2, 'Need at least 2 points with both coordinates.');
+      const groups = new Map(); idx.forEach(i => { const k = G ? (isEmpty(G[i]) ? '(blank)' : String(G[i])) : 'All points'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); });
+      const res = [...groups].map(([k, ii]) => ({ k, n: ii.length, ...S.meanCentre(ii.map(i => X[i]), ii.map(i => Y[i]), Wt ? ii.map(i => Wt[i]) : null) }));
+      const r0 = res[0], cls = ['ptc', 'pt2', 'pt3', 'pt4'];
+      const moves = res.slice(1).map(r => [`${r0.k} → ${r.k}`, fmt(Math.hypot(r.mx - r0.mx, r.my - r0.my), 4), fmt((Math.atan2(r.mx - r0.mx, r.my - r0.my) * 180 / Math.PI + 360) % 360, 0) + '°']);
+      const xs = idx.map(i => X[i]), ys = idx.map(i => Y[i]);
+      const chart = chartXY(res.map((r, j) => ({ x: groups.get(r.k).map(i => X[i]), y: groups.get(r.k).map(i => Y[i]), cls: cls[j % 4], r: 3.5 })).concat([{ x: res.map(r => r.mx - r.sdist).concat(res.map(r => r.mx + r.sdist)), y: res.map(r => r.my - r.sdist).concat(res.map(r => r.my + r.sdist)), r: 0 }]), { equal: 1, xlab: p.x, ylab: p.y, post: f => res.map((r, j) => `<ellipse class="sd${j % 4}" cx="${f.X(r.mx)}" cy="${f.Y(r.my)}" rx="${Math.abs(f.X(r.mx + r.sdist) - f.X(r.mx))}" ry="${Math.abs(f.Y(r.my + r.sdist) - f.Y(r.my))}"/><path class="mc${j % 4}" d="M${f.X(r.mx) - 8} ${f.Y(r.my)}h16M${f.X(r.mx)} ${f.Y(r.my) - 8}v16"/>`).join(''), legend: res.length > 1 ? res.slice(0, 4).map((r, j) => ['k' + j, r.k]) : null });
+      return {
+        stats: [['Mean centre X', fmt(r0.mx, 4)], ['Mean centre Y', fmt(r0.my, 4)], ['Standard distance', fmt(r0.sdist, 4)], ['Points', r0.n], ...(moves.length ? [['Centre moved', moves[0][1]]] : [])],
+        text: [res.map(r => `${r.k}: mean centre (${fmt(r.mx, 3)}, ${fmt(r.my, 3)}), standard distance ${fmt(r.sdist, 3)} from ${r.n} points${Wt ? ', weighted by ' + p.w : ''}.`).join(' '), moves.length ? `The centre moved ${moves.map(m => m[1] + ' units on a bearing of ' + m[2] + ' (' + m[0] + ')').join('; ')}. A larger standard distance means a more dispersed pattern.` : ''],
+        tables: [{ title: 'Centres', head: ['Group', 'Points', 'Mean X', 'Mean Y', 'Standard distance'], rows: res.map(r => [r.k, r.n, fmt(r.mx, 4), fmt(r.my, 4), fmt(r.sdist, 4)]) }].concat(moves.length ? [{ title: 'Movement of the centre', head: ['Change', 'Distance', 'Bearing'], rows: moves }] : []),
+        chart, caption: 'Cross = mean centre; circle = one standard distance. Axes use equal scales.',
+        report: `The ${Wt ? 'weighted ' : ''}mean centre lay at (${fmt(r0.mx, 2)}, ${fmt(r0.my, 2)}) with a standard distance of ${fmt(r0.sdist, 2)}${moves.length ? `; it moved ${moves[0][1]} units on a bearing of ${moves[0][2]} by ${res[1].k}` : ''}.`
+      };
+    }
+  },
+  {
+    id: 'moran', cat: 'Spatial patterns', name: 'Spatial autocorrelation (Global Moran’s I)', guide: '17',
+    what: 'Do neighbouring areas have similar values? Tests whether high values cluster near high values and low near low.',
+    help: H(['One value per area (or point), plus a way to say which areas are neighbours:', 'Grid row and column numbers (rook = shared edges, queen = edges and corners), or', 'A neighbours column listing each area’s neighbours by ID (e.g. “2, 5”), or', 'x, y coordinates (k nearest neighbours, or all within a distance).', 'Ideally 20–30+ areas.'], ['H0: no spatial autocorrelation (values arranged at random).', 'H1: positive (clustering) or negative (checkerboard) autocorrelation.'], ['Weights are binary (1 = neighbour, 0 = not), with the variance under the normality assumption, as in the guide.', 'Different neighbour rules can give different I: choose one for a geographical reason and report it.'], 'Zone | Row | Col | Value   or   Zone | Neighbours | Value'),
+    inputs: [{ k: 'v', t: 'col', num: 1, label: 'Value for each area' }, { k: 'wm', t: 'sel', label: 'Neighbours defined by', def: 'grid', opt: [['grid', 'Grid row and column numbers'], ['list', 'A list of neighbour IDs'], ['knn', 'Coordinates: k nearest neighbours'], ['band', 'Coordinates: all within a distance']] }, { k: 'row', t: 'col', num: 1, label: 'Row number column', show: p => p.wm === 'grid' }, { k: 'col', t: 'col', num: 1, label: 'Column number column', show: p => p.wm === 'grid' }, { k: 'adj', t: 'sel', label: 'Contiguity', def: 'rook', show: p => p.wm === 'grid', opt: [['rook', 'Rook (shared edges)'], ['queen', 'Queen (edges and corners)']] }, { k: 'id', t: 'col', label: 'Area ID column', show: p => p.wm === 'list' }, { k: 'nb', t: 'col', label: 'Neighbours column (IDs separated by commas)', show: p => p.wm === 'list' }, { k: 'x', t: 'col', num: 1, label: 'X coordinate', show: p => p.wm === 'knn' || p.wm === 'band' }, { k: 'y', t: 'col', num: 1, label: 'Y coordinate', show: p => p.wm === 'knn' || p.wm === 'band' }, { k: 'k', t: 'num', label: 'Number of neighbours (k)', def: 4, show: p => p.wm === 'knn' }, { k: 'dist', t: 'num', label: 'Distance threshold', show: p => p.wm === 'band' }, { k: 'lab', t: 'col', label: 'Area names (optional)', opt0: 'None' }],
+    run(p, a) {
+      const v = numCol(p.v); let idx = v.map((_, i) => i).filter(i => Number.isFinite(v[i]));
+      let Wm, rule;
+      if (p.wm === 'grid') {
+        const R = numCol(p.row), Cc = numCol(p.col); idx = idx.filter(i => Number.isFinite(R[i]) && Number.isFinite(Cc[i]));
+        Wm = idx.map(i => idx.map(j => { if (i === j) return 0; const dr = Math.abs(R[i] - R[j]), dc = Math.abs(Cc[i] - Cc[j]); return p.adj === 'queen' ? (Math.max(dr, dc) === 1 ? 1 : 0) : (dr + dc === 1 ? 1 : 0); }));
+        rule = (p.adj === 'queen' ? 'queen' : 'rook') + ' contiguity';
+      } else if (p.wm === 'list') {
+        const ids = rawCol(p.id).map(x => isEmpty(x) ? null : String(x).trim()), nb = rawCol(p.nb);
+        idx = idx.filter(i => ids[i] !== null); const pos = new Map(idx.map((i, k) => [ids[i], k])), bad = new Set();
+        Wm = idx.map(() => idx.map(() => 0));
+        idx.forEach((i, k) => String(nb[i] ?? '').split(/[,;\s]+/).filter(Boolean).forEach(t => { if (pos.has(t)) { if (pos.get(t) !== k) Wm[k][pos.get(t)] = 1; } else bad.add(t); }));
+        need(!bad.size, `These neighbour IDs are not in the ID column: ${[...bad].slice(0, 8).join(', ')}.`);
+        rule = 'neighbour list';
+      } else {
+        const X = numCol(p.x), Y = numCol(p.y); idx = idx.filter(i => Number.isFinite(X[i]) && Number.isFinite(Y[i]));
+        const D = idx.map(i => idx.map(j => Math.hypot(X[i] - X[j], Y[i] - Y[j])));
+        if (p.wm === 'knn') { const k = Math.round(+p.k || 4); need(k >= 1 && k < idx.length, 'k must be between 1 and the number of areas minus 1.'); Wm = D.map((row, i) => { const o = row.map((d, j) => [d, j]).filter(e => e[1] !== i).sort((x, y) => x[0] - y[0]).slice(0, k).map(e => e[1]); return row.map((_, j) => o.includes(j) ? 1 : 0); }); rule = `${k} nearest neighbours`; }
+        else { need(+p.dist > 0, 'Type a distance threshold.'); Wm = D.map((row, i) => row.map((d, j) => i !== j && d <= +p.dist ? 1 : 0)); rule = `all neighbours within ${p.dist}`; }
+      }
+      need(idx.length >= 4, 'Need at least 4 areas.');
+      const r = S.moran(idx.map(i => v[i]), Wm); need(r.S0 > 0, 'No area has any neighbours with these settings.');
+      const labs = rowLabels(p.lab, idx), q = r.zdev.map((z, i) => r.isolated.includes(i) ? 'no neighbours' : z >= 0 ? (r.lag[i] >= 0 ? 'High-high' : 'High-low (outlier)') : (r.lag[i] < 0 ? 'Low-low' : 'Low-high (outlier)'));
+      const nbCount = Wm.map(row => S.sum(row));
+      return {
+        verdict: V(r.p, a, `Significant ${r.I > r.EI ? 'positive spatial autocorrelation: similar values cluster' : 'negative spatial autocorrelation: neighbours tend to differ'}.`, 'No significant spatial autocorrelation.'),
+        stats: [['Moran’s I', fmt(r.I, 3)], ['Expected I', fmt(r.EI, 3)], ['z', fmt(r.z, 3)], ['p (two-tailed)', fmtP(r.p)], ['Areas', r.n]],
+        text: [`I = ${fmt(r.I, 3)} against an expected ${fmt(r.EI, 3)} for a random arrangement (${rule}). Var(I) = ${fmt(r.VI, 4)}, z = ${fmt(r.z, 2)}, ${pEq(r.p)}: ${sigWord(r.p, a)}.`, `S0 = ${fmt(r.S0)}, S1 = ${fmt(r.S1)}, S2 = ${fmt(r.S2)}. Areas have ${Math.min(...nbCount)}–${Math.max(...nbCount)} neighbours.`, r.isolated.length ? `${r.isolated.length} area(s) have no neighbours: ${r.isolated.map(i => labs[i]).join(', ')}. Give them a neighbour or leave them out.` : '', r.n < 20 ? 'Fewer than 20 areas: the normal approximation is rough. A permutation test (GeoDa) is better for a final answer.' : '', 'Moran’s I is global: it says clustering exists, not where. The scatterplot quadrants below give a first idea.'],
+        tables: [{ title: 'Moran scatterplot values', head: ['Area', 'Value', 'Deviation z', 'Neighbours', 'Mean neighbour z (lag)', 'Quadrant'], rows: idx.map((i, k) => [labs[k], fmt(v[i]), fmt(r.zdev[k], 3), nbCount[k], fmt(r.lag[k], 3), /outlier/.test(q[k]) ? { v: q[k], c: 'hl' } : q[k]]) }],
+        chart: chartXY([{ x: r.zdev, y: r.lag, labels: labs }, { x: ext(r.zdev, 0), y: ext(r.zdev, 0).map(z => z * S.linreg(r.zdev, r.lag).b), kind: 'line', cls: 'ln2' }], { zero: 1, xlab: 'Deviation from mean (z)', ylab: 'Mean of neighbours’ z (spatial lag)' }), caption: 'Moran scatterplot. Top right = high-high clusters, bottom left = low-low, the other two = spatial outliers.',
+        report: `${p.v} showed ${r.p < a ? 'significant ' : 'no significant '}${r.p < a ? (r.I > r.EI ? 'positive' : 'negative') + ' spatial autocorrelation' : 'spatial autocorrelation'} across the ${r.n} areas (Global Moran’s I = ${fmt(r.I, 2)}, expected I = ${fmt(r.EI, 2)}, z = ${fmt(r.z, 2)}, ${pEq(r.p)}; ${rule} weights).`
+      };
+    }
+  },
+  // ---- concentration ----
+  {
+    id: 'lq', cat: 'Concentration and inequality', name: 'Location quotient', guide: '18',
+    what: 'Which areas specialise in which activities? Compares each area’s share of an activity with the whole region’s share.',
+    help: H(['A table of counts: one row per area, one column per activity (e.g. employment by sector). An area-name column helps.', 'The rows should together make up the whole region you compare against.'], null, ['LQ above 1: the area has more than its share (specialised). Below 1: less. Around 1: average.', 'LQ is descriptive: there is no significance test.'], 'Area | Farming | Manufacturing | Services'),
+    inputs: [{ k: 'lab', t: 'col', label: 'Area names', opt0: 'None' }, { k: 'cols', t: 'cols', num: 1, label: 'Activity columns (tick 2 or more)', min: 2 }],
+    run(p) {
+      need(p.cols && p.cols.length >= 2, 'Tick at least two activity columns.');
+      const cs = p.cols.map(numCol), idx = cs[0].map((_, i) => i).filter(i => cs.every(c => Number.isFinite(c[i])));
+      need(idx.length >= 2, 'Need at least two complete rows.');
+      const tab = idx.map(i => cs.map(c => c[i])), r = S.locationQuotient(tab), labs = rowLabels(p.lab, idx);
+      const top = p.cols.map((c, j) => { let b = 0; r.LQ.forEach((row, i) => { if (row[j] > r.LQ[b][j]) b = i; }); return `${c}: ${labs[b]} (${fmt(r.LQ[b][j], 2)})`; });
+      return {
+        stats: [['Areas', idx.length], ['Activities', p.cols.length], ['Total', fmt(r.T)]],
+        text: ['Highest LQ for each activity — ' + top.join('; ') + '.', 'LQ = (area’s count in the activity ÷ area’s total) ÷ (region’s count in the activity ÷ region’s total). Shaded cells are above 1.2 (clear specialisation).'],
+        tables: [{ title: 'Location quotients', head: ['Area', ...p.cols], rows: labs.map((l, i) => [l, ...r.LQ[i].map(v => v >= 1.2 ? { v: fmt(v, 2), c: 'hl' } : v <= 0.8 ? { v: fmt(v, 2), c: 'lo' } : fmt(v, 2))]) }, { title: 'Counts with totals', head: ['Area', ...p.cols, 'Total'], rows: labs.map((l, i) => [l, ...tab[i].map(v => fmt(v)), fmt(r.rs[i])]).concat([['Region', ...r.cs.map(v => fmt(v)), fmt(r.T)]]) }],
+        chart: chartBars(labs, p.cols.slice(0, 4).map((c, j) => ({ v: r.LQ.map(row => row[j]), cls: 'bar' + (j ? j + 1 : ''), lab: c })), { ylab: 'Location quotient', title: 'LQ by area' }), caption: p.cols.length > 4 ? 'Chart shows the first four activities.' : 'LQ = 1 is the regional average.',
+        report: `Location quotients showed ${top.slice(0, 3).join('; ')} as the strongest specialisms.`
+      };
+    }
+  },
+  {
+    id: 'lorenz', cat: 'Concentration and inequality', name: 'Lorenz curve, Gini coefficient and index of dissimilarity', guide: '19',
+    what: 'How unevenly is something spread across areas? And how segregated is one group from another?',
+    help: H(['One row per area.', 'For a Lorenz curve and Gini: a column of the thing being shared out (e.g. population, income, jobs), and optionally a reference column to compare it against (e.g. land area, total population). Without a reference, every area counts equally.', 'For the index of dissimilarity: two group counts per area (e.g. group A residents and group B residents): use one as the variable and the other as the reference.'], null, ['Gini: 0 = perfectly even, 1 = all in one area. ID: the % of either group that would have to move to give both the same distribution.'], 'Area | Group A | Group B'),
+    inputs: [{ k: 'lab', t: 'col', label: 'Area names (optional)', opt0: 'None' }, { k: 'a', t: 'col', num: 1, label: 'Variable (e.g. population, or group A)' }, { k: 'b', t: 'col', num: 1, label: 'Reference (e.g. land area, or group B)', opt0: 'None — each area counts equally' }],
+    run(p) {
+      const A = numCol(p.a), B = p.b ? numCol(p.b) : null, idx = A.map((_, i) => i).filter(i => Number.isFinite(A[i]) && A[i] >= 0 && (!B || (Number.isFinite(B[i]) && B[i] > 0)));
+      need(idx.length >= 2, 'Need at least two areas with values' + (B ? ' (reference values must be above zero).' : '.'));
+      const a = idx.map(i => A[i]), b = B ? idx.map(i => B[i]) : null, r = S.lorenz(a, b), labs = rowLabels(p.lab, idx), refN = p.b || 'areas';
+      const sa = S.sum(a), sb = b ? S.sum(b) : idx.length; let ca = 0, cb = 0;
+      const rows = r.order.map(i => { ca += a[i]; cb += b ? b[i] : 1; return [labs[i], fmt(a[i]), b ? fmt(b[i]) : '', fmt(a[i] / sa * 100, 2), fmt((b ? b[i] : 1) / sb * 100, 2), fmt(cb / sb * 100, 1), fmt(ca / sa * 100, 1)]; });
+      const pts = r.pts, chart = chartXY([{ x: [0, 1], y: [0, 1], kind: 'line', cls: 'ln3' }, { x: pts.map(q => q[0]), y: pts.map(q => q[1]), kind: 'line', cls: 'ln2' }, { x: pts.map(q => q[0]), y: pts.map(q => q[1]), r: 3 }], { xl: [0, 1], yl: [0, 1], xfmt: v => fmt(v * 100, 0) + '%', xlab: 'Cumulative % of ' + refN, ylab: 'Cumulative % of ' + p.a, pre: f => `<polygon class="gap" points="${pts.map(q => f.X(q[0]) + ',' + f.Y(q[1])).join(' ')}"/>`, legend: [['ln3k', 'Line of equality'], ['ln2k', 'Lorenz curve']] });
+      return {
+        stats: [['Gini coefficient', fmt(r.gini, 3)], ...(b ? [['Index of dissimilarity', fmt(r.ID * 100, 1) + '%']] : []), ['Areas', r.n]],
+        text: [`Gini = ${fmt(r.gini, 3)} (0 = ${p.a} spread exactly in proportion to ${refN}; 1 = all in one area). ${r.gini < 0.2 ? 'Fairly even.' : r.gini < 0.4 ? 'Moderately uneven.' : r.gini < 0.6 ? 'Markedly uneven.' : 'Highly concentrated.'}`, b ? `Index of dissimilarity = ${fmt(r.ID * 100, 1)}%: that share of ${p.a} would have to move to match the distribution of ${p.b}. Values above 60% are usually called high segregation, 30–60% moderate.` : 'Add a reference column (e.g. a second group) to get the index of dissimilarity.', 'The Gini here is the area between the line of equality and the Lorenz curve, ÷ the whole triangle, worked out with trapezia as in the guide.'],
+        tables: [{ title: 'Areas sorted for the Lorenz curve (lowest ratio first)', head: ['Area', p.a, b ? p.b : '', '% of ' + p.a, '% of ' + refN, 'Cumulative % ' + refN, 'Cumulative % ' + p.a], rows }],
+        chart, caption: 'The shaded gap between the curve and the line of equality is what the Gini coefficient measures.',
+        report: `${p.a} was ${r.gini < 0.2 ? 'fairly evenly' : r.gini < 0.4 ? 'moderately unevenly' : 'very unevenly'} distributed${b ? ' relative to ' + p.b : ''} across the ${r.n} areas (Gini = ${fmt(r.gini, 2)}${b ? `; index of dissimilarity ${fmt(r.ID * 100, 1)}%` : ''}).`
+      };
+    }
+  },
+  {
+    id: 'gravity', cat: 'Flows between places', name: 'Gravity model and distance decay', guide: '20',
+    what: 'Predict how much interaction (trips, migration, phone calls) to expect between pairs of places from their size and distance, and measure distance decay.',
+    help: H(['One row per pair of places: the size of each place (e.g. population) and the distance between them.', 'Optional: observed flows between each pair, to test the model and estimate the distance-decay exponent.', 'Optional: names for the pairs.'], null, ['Interaction = (P₁ × P₂) ÷ distance^b. b = 2 is the classic value; the observed flows let you estimate your own.', 'Breaking point (Reilly): the distance from place 1 at which its pull equals place 2’s.'], 'Pair | Pop A | Pop B | Distance | Flow'),
+    inputs: [{ k: 'lab', t: 'col', label: 'Pair names (optional)', opt0: 'None' }, { k: 'pa', t: 'col', num: 1, label: 'Size of place 1' }, { k: 'pb', t: 'col', num: 1, label: 'Size of place 2' }, { k: 'd', t: 'col', num: 1, label: 'Distance between them' }, { k: 'f', t: 'col', num: 1, label: 'Observed flow (optional)', opt0: 'None' }, { k: 'b', t: 'num', label: 'Distance exponent b', def: 2 }],
+    run(p) {
+      const PA = numCol(p.pa), PB = numCol(p.pb), D = numCol(p.d), F = p.f ? numCol(p.f) : null, bx = +p.b || 2;
+      const idx = PA.map((_, i) => i).filter(i => [PA[i], PB[i], D[i]].every(v => Number.isFinite(v) && v > 0) && (!F || (Number.isFinite(F[i]) && F[i] > 0)));
+      need(idx.length >= 2, 'Need at least two pairs with sizes and distances above zero' + (F ? ' and flows above zero.' : '.'));
+      const pa = idx.map(i => PA[i]), pb = idx.map(i => PB[i]), d = idx.map(i => D[i]), labs = rowLabels(p.lab, idx), I = S.gravity(pa, pb, d, bx), bp = idx.map((_, k) => S.breakingPoint(pa[k], pb[k], d[k]));
+      let fitTxt = '', stats = [['Pairs', idx.length], ['Exponent used', bx]], chart = null, rep = '';
+      if (F) {
+        const f = idx.map(i => F[i]), lr = S.linreg(d.map(Math.log), f.map((v, k) => Math.log(v / (pa[k] * pb[k])))), sp = S.spearman(I, f);
+        stats = stats.concat([['Estimated b', fmt(-lr.b, 3)], ['R² (log-log)', fmt(lr.r2, 3)], ['rs observed vs predicted', fmt(sp.rho, 3)]]);
+        fitTxt = `Regressing ln(flow ÷ P₁P₂) on ln(distance) gives a slope of ${fmt(lr.b, 3)}, so the estimated distance-decay exponent b = ${fmt(-lr.b, 2)} (R² = ${fmt(lr.r2, 2)}, ${pEq(lr.pb)}). ${-lr.b > bx ? 'Flows fall off with distance faster than b = ' + bx + ' assumes.' : 'Flows fall off with distance more slowly than b = ' + bx + ' assumes.'} Predicted and observed flows rank-correlate at rs = ${fmt(sp.rho, 2)} (${pEq(sp.p)}).`;
+        chart = chartXY([{ x: d.map(Math.log), y: f.map((v, k) => Math.log(v / (pa[k] * pb[k]))), labels: labs }, { x: ext(d.map(Math.log), 0), y: ext(d.map(Math.log), 0).map(v => lr.a + lr.b * v), kind: 'line', cls: 'ln2' }], { xlab: 'ln(distance)', ylab: 'ln(flow ÷ P₁P₂)' });
+        rep = `Flows declined with distance with an estimated exponent of b = ${fmt(-lr.b, 2)} (R² = ${fmt(lr.r2, 2)}).`;
+      }
+      const mx = Math.max(...I), rk = S.rank(I.map(v => -v)).r;
+      return {
+        stats, text: [`Predicted interaction = P₁ × P₂ ÷ distance^${bx}. The strongest predicted link is ${labs[I.indexOf(mx)]}.`, fitTxt, 'Predicted values are relative: compare them with each other (or scale them by a constant k), not with real trip numbers.'],
+        tables: [{ title: 'Predicted interaction', head: ['Pair', 'P₁', 'P₂', 'Distance', 'Predicted interaction', 'Rank', 'Breaking point from place 1', ...(F ? ['Observed flow'] : [])], rows: labs.map((l, k) => [l, fmt(pa[k]), fmt(pb[k]), fmt(d[k]), fmt(I[k], 4), rk[k], fmt(bp[k], 3), ...(F ? [fmt(F[idx[k]])] : [])]) }],
+        chart: chart || chartBars(labs, [{ v: I.map(v => v / mx * 100), cls: 'bar', lab: 'Predicted interaction (strongest = 100)' }], {}), caption: F ? 'Each point is a pair of places; the slope of the line is −b.' : null,
+        report: rep || `Using P₁P₂/d^${bx}, the strongest predicted interaction was ${labs[I.indexOf(mx)]}.`
+      };
+    }
+  }
+];
+function contingency(p) {
+  if (p.mode === 'raw') {
+    need(p.r && p.c && p.r !== p.c, 'Choose two different category columns.');
+    const A = rawCol(p.r), B = rawCol(p.c), rn = [], cn = [];
+    A.forEach((v, i) => { if (isEmpty(v) || isEmpty(B[i])) return; const a = String(v).trim(), b = String(B[i]).trim(); if (!rn.includes(a)) rn.push(a); if (!cn.includes(b)) cn.push(b); });
+    need(rn.length >= 2 && cn.length >= 2, 'Each column needs at least two different categories.');
+    need(rn.length <= 30 && cn.length <= 30, 'One column has more than 30 categories: is it really a category column?');
+    const tab = rn.map(() => cn.map(() => 0));
+    A.forEach((v, i) => { if (isEmpty(v) || isEmpty(B[i])) return; tab[rn.indexOf(String(v).trim())][cn.indexOf(String(B[i]).trim())]++; });
+    return { tab, rn, cn };
+  }
+  need(p.cols && p.cols.length >= 2, 'Tick at least two count columns.');
+  const cs = p.cols.map(numCol), idx = cs[0].map((_, i) => i).filter(i => cs.every(c => Number.isFinite(c[i])));
+  need(idx.length >= 2, 'Need at least two rows with counts in every ticked column.');
+  const tab = idx.map(i => cs.map(c => c[i])); need(tab.flat().every(v => v >= 0), 'Counts cannot be negative.');
+  return { tab, rn: rowLabels(p.lab, idx), cn: p.cols };
+}
+
+// ---------- flowchart ----------
+const R = (test, why) => ({ type: 'result', test, why });
+const FLOW = {
+  start: {
+    type: 'choice', q: 'What do you want to find out?', help: 'Pick the aim of your investigation. You can go back at any point.', opts: [
+      ['Summarise or describe a set of data', 'desc_q'],
+      ['Compare two or more groups, sites or samples', 'cmp_cont'],
+      ['See if two variables are related', 'rel_num'],
+      ['Analyse counts in categories', 'freq1'],
+      ['Look for a trend over time', 'trend1'],
+      ['Work out how often extreme events happen (return periods)', 'r_magfreq'],
+      ['Describe a pattern on a map', 'sp_choice'],
+      ['Measure concentration, specialisation or inequality across areas', 'ineq_choice'],
+      ['Model flows or interaction between places', 'r_gravity']]
+  },
+  desc_q: { q: 'Do you need to know whether the data are normally distributed (for example, to decide which test to use next)?', help: 'Normality matters before t-tests, ANOVA and Pearson’s correlation. If you just want averages, spread and a confidence interval, answer No.', yes: 'r_normality', no: 'r_desc', unsure: 'If you plan to run a t-test, ANOVA or Pearson’s correlation next, you need to know. If you only want to describe the data, you don’t. Either way, the descriptive statistics also show skewness, which is a first clue.' },
+
+  cmp_cont: { q: 'Are your data measurements on a continuous scale (for example temperature, pebble length, infiltration time), rather than counts of things in categories?', help: 'Continuous data can take any value within a range, including decimals. Whole-number counts of something at each site (number of shops, plants) with a wide range usually behave like continuous data too. “Counts in categories” means tallies such as 23 woodland, 41 arable.', yes: 'cmp_n', no: 'cmp_ord', check: 'continuous' },
+  cmp_ord: { q: 'Are they ranks or ordered scores (for example 1–5 survey ratings, or environmental quality scores)?', help: 'Ordered scores can be put in order but the gaps between them are not necessarily equal. They need non-parametric tests.', yes: ['cmp_n', { np: 1 }], no: R('chi_assoc', 'Your data are counts in categories, so groups are compared with a contingency table: the chi-square test of association.'), check: 'ordinal' },
+  cmp_n: { q: 'Are you comparing more than two groups?', help: 'For example three beaches, four land uses, or the same sites in three seasons.', yes: 'cmp_krep', no: 'cmp_pair', check: 'groups' },
+  cmp_pair: { q: 'Are the data paired: the same sites, people or things measured twice (for example before and after, or upstream and downstream at each tributary)?', help: 'Paired data come in matched rows: row 1 is site 1 measured twice. Independent data come from different sites in each group, and the groups can be different sizes.', yes: f => f.np ? R('wilcoxon', 'Ranked or ordinal paired data: the Wilcoxon signed-rank test.') : 'cmp_normdiff', no: f => f.np ? R('mw', 'Two independent groups of ranked or ordinal data: the Mann-Whitney U test.') : 'cmp_norm2', check: 'paired' },
+  cmp_normdiff: { q: 'Are the differences between each pair roughly normally distributed?', help: 'Work out After − Before for each site; it is those differences that need to be normal, not the raw values.', yes: R('t_paired', 'Paired measurements with normal differences: the paired t-test.'), no: R('wilcoxon', 'Paired measurements whose differences are not normal: the Wilcoxon signed-rank test.'), check: 'normdiff' },
+  cmp_norm2: { q: 'Are the data in each group roughly normally distributed?', help: 'Roughly bell-shaped, without a long tail on one side. With 30+ values per group, mild skew is acceptable.', yes: R('t_ind', 'Two independent groups of normal data: the t-test (Welch’s version, which copes with unequal spread).'), no: R('mw', 'Two independent groups that are not normal: the Mann-Whitney U test.'), check: 'normgroups' },
+  cmp_krep: { q: 'Are the same sites or people measured in every group (repeated measures, e.g. the same 10 sites in three seasons)?', help: 'If each group contains different sites, answer No.', yes: R('friedman', 'Three or more conditions measured at the same sites: the Friedman test.'), no: f => f.np ? R('kw', 'Three or more independent groups of ranked data: the Kruskal-Wallis H test.') : 'cmp_normk', check: 'paired' },
+  cmp_normk: { q: 'Are the data in each group roughly normally distributed, with similar spread?', help: 'Similar spread: the largest standard deviation less than about twice the smallest.', yes: R('anova', 'Three or more independent groups of normal data: one-way ANOVA.'), no: R('kw', 'Three or more independent groups that are not normal: the Kruskal-Wallis H test.'), check: 'normgroups' },
+
+  rel_num: { q: 'Are both variables numbers (measurements, counts or scores), rather than categories such as land-use type or yes/no?', help: 'If both are categories, the relationship is tested with a contingency table instead.', yes: 'rel_pred', no: R('chi_assoc', 'Two categorical variables: the chi-square test of association.'), check: 'numeric2' },
+  rel_pred: { q: 'Do you want to predict one variable from another (an equation, or residuals to map), rather than just measure how strong the link is?', help: 'Correlation gives the strength and direction of a relationship. Regression gives an equation for predicting Y from X, and residuals that show which places do not fit.', yes: 'rel_multi', no: 'rel_cont', unsure: 'This depends on your question, not your data. If your hypothesis says “X affects Y” and you want to say by how much, or map places that don’t fit, answer Yes. If it says “X and Y are related”, answer No.' },
+  rel_multi: { q: 'Do you have more than one explanatory (X) variable?', help: 'For example predicting house prices from distance to the CBD and from garden size together.', yes: R('mlr', 'Several explanatory variables: multiple linear regression.'), no: R('linreg', 'One explanatory variable: simple linear regression, with residuals.'), unsure: 'Count the things you think influence your Y variable and have measured. One → No. Two or more that you want to use together → Yes.' },
+  rel_cont: { q: 'Are both variables measured on a continuous scale (not ranks or short rating scales)?', help: 'Pearson’s correlation needs continuous measurements. Ranks, scores and anything ordinal need Spearman’s rank.', yes: 'rel_norm', no: R('spearman', 'At least one variable is ranked or ordinal: Spearman’s rank correlation.'), check: 'continuous' },
+  rel_norm: { q: 'Are both variables roughly normal, with a roughly straight-line relationship and no extreme outliers?', help: 'Look at a scatter graph: a straight-ish cloud suits Pearson. A curve that still rises (or falls) steadily, skewed data, or outliers suit Spearman.', yes: R('pearson', 'Two normal continuous variables with a linear relationship: Pearson’s correlation.'), no: R('spearman', 'Not normal, not linear, or with outliers: Spearman’s rank correlation.'), check: 'norm2' },
+
+  freq1: { q: 'Do you have counts for one set of categories that you want to compare with an expected pattern (for example an even spread, or proportions taken from a map)?', help: 'For example landslides on four rock types, compared with the share of the area each rock type covers.', yes: R('chi_gof', 'One set of category counts against an expected pattern: chi-square goodness-of-fit.'), no: 'freq2', unsure: 'If your counts sit in a single column (one row per category) answer Yes. If they form a grid with two sets of categories (rows and columns) answer No.' },
+  freq2: { q: 'Are your counts cross-tabulated by two sets of categories (a contingency table, e.g. land use × slope class), or are they raw records you could tally that way?', help: 'The chi-square test of association can build the table for you from two columns of category names.', yes: 'freq_small', no: R('desc', 'Counts in categories need either an expected pattern or a second set of categories. Start by describing the data, then come back.'), check: 'numeric2' },
+  freq_small: { q: 'Is it a 2 × 2 table with any expected count below 5?', help: 'Expected count = row total × column total ÷ grand total. Chi-square is unreliable when expected counts are small.', yes: R('fisher', 'A 2 × 2 table with small expected counts: Fisher’s exact test.'), no: R('chi_assoc', 'A contingency table with adequate expected counts: the chi-square test of association.'), check: 'expected' },
+
+  trend1: { q: 'Do the values look roughly normal around a straight-line trend, without big outliers?', help: 'Linear regression against time gives a trend line and a significance test, but assumes straight-line change and normal scatter. Mann-Kendall assumes neither.', yes: R('linreg', 'A straight-line trend with normal scatter: linear regression with time as X.'), no: R('trend', 'A trend test that needs no normality: Mann-Kendall with Sen’s slope (and moving averages to see the pattern).'), check: 'trendres' },
+  r_magfreq: R('magfreq', 'Rank the annual maxima and work out return periods.'),
+  r_gravity: R('gravity', 'The gravity model predicts interaction from size and distance; observed flows give the distance-decay exponent.'),
+  r_desc: R('desc', 'Descriptive statistics: averages, spread, skewness and a confidence interval.'),
+  r_normality: R('normality', 'A histogram and a Shapiro-Wilk normality test.'),
+
+  sp_choice: {
+    type: 'choice', q: 'What do you want to know about the map?', opts: [
+      ['Whether points are clustered, random or regular', 'sp_xy'],
+      ['The average location and spread (and whether it moved)', R('meancentre', 'Mean centre and standard distance.')],
+      ['Whether neighbouring areas have similar values', R('moran', 'Global Moran’s I tests for spatial autocorrelation.')]]
+  },
+  sp_xy: { q: 'Do you have x, y coordinates (e.g. eastings and northings) for every point?', help: 'Coordinates must be in metres or km, not latitude and longitude.', yes: R('nn', 'Point coordinates: nearest neighbour analysis.'), no: 'sp_quad', unsure: 'If you can read each point’s position from a map grid, you can create coordinates: measure the distance east and north of the bottom-left corner. If you only counted points in squares, answer No.' },
+  sp_quad: { q: 'Do you have counts of the points in equal-sized quadrats or grid squares?', help: 'For example the number of plants in each 1 m² quadrat along a transect.', yes: R('quadrat', 'Counts in quadrats: the variance-to-mean ratio.'), no: R('nn', 'You will need either coordinates or quadrat counts. Nearest neighbour analysis (from coordinates) is the usual choice: record each point’s x, y position first.'), unsure: 'Quadrat counts are one number per square. If you have a list of points instead, measure their coordinates and use nearest neighbour analysis.' },
+  ineq_choice: {
+    type: 'choice', q: 'Which question fits?', opts: [
+      ['Which areas specialise in which activities?', R('lq', 'Location quotients compare each area’s mix of activities with the whole region’s.')],
+      ['How unevenly is something spread across areas?', R('lorenz', 'A Lorenz curve and the Gini coefficient.')],
+      ['How segregated is one group from another?', R('lorenz', 'The index of dissimilarity (with a Lorenz curve and Gini).')]]
+  }
+};
+
+// checks used by “Not sure”
+const kindLine = (name, pr) => {
+  if (pr.kind === 'category') return `${name}: text categories (${pr.levels} different values).`;
+  if (pr.kind === 'empty') return `${name}: empty.`;
+  const base = `${name}: ${pr.n} numbers from ${fmt(pr.min)} to ${fmt(pr.max)}, ${pr.distinct} different values`;
+  if (pr.kind === 'continuous') return base + ', with decimals: continuous.';
+  if (pr.kind === 'scale') return base + ', all whole numbers on a short scale: looks like ranks, scores or category codes, not continuous measurements.';
+  return base + ', all whole numbers: discrete counts. With this many different values they usually behave like continuous data.';
+};
+const swLine = (lab, g) => { if (g.length < 3) return [`${lab}: too few values (${g.length}) to check.`, null]; const w = S.shapiro(g); if (!w) return [`${lab}: all values identical.`, false]; const sk = S.skew(g); return [`${lab}: Shapiro-Wilk ${pEq(w.p)}, skewness ${fmt(sk, 2)} → ${w.p < 0.05 ? 'not normal' : 'no evidence against normality'}${g.length < 10 ? ' (small sample: weak check)' : ''}.`, w.p >= 0.05]; };
+const CHECKS = {
+  continuous: {
+    intro: 'I’ll look at the column(s) you pick and say whether they hold continuous measurements, whole-number counts, a short score scale or text categories.',
+    inputs: [{ k: 'cols', t: 'cols', label: 'Columns to check', min: 1, all: 1 }],
+    run(p) {
+      need(p.cols && p.cols.length, 'Tick at least one column.');
+      const prs = p.cols.map(c => profile(colIndex(c))), lines = p.cols.map((c, i) => kindLine(c, prs[i]));
+      const bad = prs.some(q => q.kind === 'category' || q.kind === 'scale' || q.kind === 'empty');
+      return { lines, suggest: bad ? 'no' : 'yes', why: bad ? 'At least one column is not continuous.' : 'All the columns behave as continuous data.' };
+    }
+  },
+  ordinal: {
+    intro: 'I’ll check whether the column(s) look like ordered scores (numbers on a short scale) or text categories.',
+    inputs: [{ k: 'cols', t: 'cols', label: 'Columns to check', min: 1, all: 1 }],
+    run(p) {
+      need(p.cols && p.cols.length, 'Tick at least one column.');
+      const prs = p.cols.map(c => profile(colIndex(c))), lines = p.cols.map((c, i) => kindLine(c, prs[i]));
+      const cat = prs.some(q => q.kind === 'category');
+      lines.push(cat ? 'Text categories can sometimes be ordered (e.g. low / medium / high). If yours have a natural order, recode them as 1, 2, 3 and answer Yes; if not (e.g. woodland / arable), answer No.' : 'Numbers that can be put in order can always be ranked.');
+      return { lines, suggest: cat ? 'no' : 'yes', why: cat ? 'Unordered categories need a chi-square test.' : 'These values can be ranked.' };
+    }
+  },
+  groups: {
+    intro: 'I’ll count how many groups your data contain.',
+    inputs: [{ ...LAYOUT }, { k: 'cols', t: 'cols', label: 'Group columns', show: p => p.layout !== 'long', min: 1, all: 1 }, { k: 'grp', t: 'col', label: 'Group names column', show: p => p.layout === 'long' }],
+    run(p) {
+      let n, lab;
+      if (p.layout === 'long') { const g = rawCol(p.grp).filter(v => !isEmpty(v)).map(v => String(v).trim()), u = [...new Set(g)]; n = u.length; lab = u.slice(0, 8).join(', ') + (u.length > 8 ? '…' : ''); }
+      else { n = (p.cols || []).length; lab = (p.cols || []).join(', '); }
+      need(n > 0, 'Choose the column(s) holding your groups.');
+      return { lines: [`I found ${n} group${n === 1 ? '' : 's'}: ${lab}.`, n > 30 ? 'That is a lot of groups. Is this column really group names, or a measurement?' : ''], suggest: n > 2 ? 'yes' : 'no', why: n > 2 ? 'More than two groups.' : 'Two (or fewer) groups.' };
+    }
+  },
+  paired: {
+    intro: 'Pairing comes from how you collected the data, so no calculation can prove it. I can check whether the layout allows pairing and whether the columns move together, which pairing usually causes.',
+    inputs: [{ k: 'cols', t: 'cols', num: 1, label: 'The columns holding each group / measurement', min: 2 }, { k: 'id', t: 'col', label: 'Site or person ID column (optional)', opt0: 'None' }],
+    run(p) {
+      need(p.cols && p.cols.length >= 2, 'Tick at least two columns.');
+      const cs = p.cols.map(c => numCol(c)), counts = cs.map(c => c.filter(Number.isFinite).length), complete = cs[0].map((_, i) => cs.every(c => Number.isFinite(c[i]))).filter(Boolean).length;
+      const lines = [`Values per column: ${p.cols.map((c, i) => c + ' ' + counts[i]).join(', ')}. Rows complete in all columns: ${complete}.`];
+      if (new Set(counts).size > 1 && complete < Math.max(...counts)) { lines.push('The columns have different numbers of values, so they cannot all be matched row by row: the groups are independent.'); return { lines, suggest: 'no', why: 'Unequal group sizes mean the data are not paired.' }; }
+      if (p.id) { const ids = rawCol(p.id).filter(v => !isEmpty(v)), u = new Set(ids.map(String)); lines.push(`The ID column has ${u.size} different IDs over ${ids.length} rows${u.size === ids.length ? ': one row per site, which is the paired layout.' : '.'}`); }
+      const r = S.pearson(...(() => { const x = [], y = []; cs[0].forEach((v, i) => { if (Number.isFinite(v) && Number.isFinite(cs[1][i])) { x.push(v); y.push(cs[1][i]); } }); return [x, y]; })());
+      lines.push(`${p.cols[0]} and ${p.cols[1]} correlate at r = ${fmt(r.r, 2)} (${pEq(r.p)}). ${r.r > 0.5 && r.p < 0.05 ? 'Rows that are high in one tend to be high in the other, which is what pairing produces.' : 'The rows do not move together strongly, which fits independent groups (though paired data can do this too).'}`);
+      lines.push('Ask yourself: is row 1 in each column the same site, person or place? If yes, the data are paired.');
+      return { lines, suggest: r.r > 0.5 && r.p < 0.05 ? 'yes' : null, why: r.r > 0.5 && r.p < 0.05 ? 'Equal lengths and strongly linked rows suggest pairing, but confirm from how you collected the data.' : 'The data can’t settle this; decide from how you collected them.' };
+    }
+  },
+  normdiff: {
+    intro: 'I’ll work out the difference for each pair and test those differences for normality.',
+    inputs: [{ k: 'a', t: 'col', num: 1, label: 'First measurement' }, { k: 'b', t: 'col', num: 1, label: 'Second measurement' }],
+    run(p) { const { x, y } = pairs(p.a, p.b, 3), d = x.map((v, i) => v - y[i]), [l, ok] = swLine('Differences', d); return { lines: [l], suggest: ok === null ? null : ok ? 'yes' : 'no', why: ok ? 'The differences look normal.' : ok === null ? 'Too few pairs to tell.' : 'The differences are not normal.' }; }
+  },
+  normgroups: {
+    intro: 'I’ll run a Shapiro-Wilk test and measure skewness for each group.',
+    inputs: [{ ...LAYOUT }, { k: 'cols', t: 'cols', num: 1, label: 'Group columns', show: p => p.layout !== 'long', min: 1, all: 1 }, { k: 'val', t: 'col', num: 1, label: 'Values column', show: p => p.layout === 'long' }, { k: 'grp', t: 'col', label: 'Group names column', show: p => p.layout === 'long' }],
+    run(p) {
+      let labels, groups; if (p.layout === 'long') ({ labels, groups } = groupsOf(p, 0)); else { need(p.cols && p.cols.length, 'Tick the group columns.'); labels = p.cols; groups = p.cols.map(c => vals(c)); }
+      const res = groups.map((g, i) => swLine(labels[i], g)), lines = res.map(r => r[0]);
+      const sds = groups.filter(g => g.length > 1).map(S.sd); if (sds.length > 1) lines.push(`Largest SD ÷ smallest SD = ${fmt(Math.max(...sds) / Math.min(...sds), 2)}${Math.max(...sds) / Math.min(...sds) > 2 ? ': the spreads differ quite a lot.' : ': similar spread.'}`);
+      const ok = res.every(r => r[1] !== false), unknown = res.some(r => r[1] === null);
+      return { lines, suggest: !ok ? 'no' : unknown ? null : 'yes', why: !ok ? 'At least one group is not normal.' : unknown ? 'Some groups are too small to check: if in doubt, choose No (the non-parametric test is the safe option).' : 'Every group looks normal.' };
+    }
+  },
+  norm2: {
+    intro: 'I’ll test each variable for normality and compare Pearson’s r with Spearman’s rs: a big gap hints at a curve or outliers.',
+    inputs: [{ k: 'a', t: 'col', num: 1, label: 'X variable' }, { k: 'b', t: 'col', num: 1, label: 'Y variable' }],
+    run(p) {
+      const { x, y } = pairs(p.a, p.b, 4), r1 = swLine(p.a, x), r2 = swLine(p.b, y), pr = S.pearson(x, y).r, sr = S.spearman(x, y).rho;
+      const gap = Math.abs(pr - sr) > 0.1, ok = r1[1] !== false && r2[1] !== false && !gap;
+      return { lines: [r1[0], r2[0], `Pearson r = ${fmt(pr, 2)}, Spearman rs = ${fmt(sr, 2)}${gap ? ': a noticeable gap, suggesting a curve or outliers.' : ': similar, so the relationship looks reasonably linear.'}`], suggest: ok ? 'yes' : 'no', why: ok ? 'Both look normal and the relationship looks linear.' : 'Normality or linearity is doubtful.' };
+    }
+  },
+  numeric2: {
+    intro: 'I’ll check whether the columns hold numbers or text categories.',
+    inputs: [{ k: 'cols', t: 'cols', label: 'Columns to check', min: 1, all: 1 }],
+    run(p) { need(p.cols && p.cols.length, 'Tick at least one column.'); const prs = p.cols.map(c => profile(colIndex(c))), lines = p.cols.map((c, i) => kindLine(c, prs[i])); const cat = prs.some(q => q.kind === 'category'); return { lines, suggest: cat ? 'no' : 'yes', why: cat ? 'At least one column is text categories.' : 'All are numbers.' }; }
+  },
+  expected: {
+    intro: 'I’ll build the table and work out the expected counts.',
+    inputs: [{ k: 'mode', t: 'sel', label: 'Your data are…', def: 'table', opt: [['table', 'A table of counts'], ['raw', 'Raw records (two category columns)']] }, { k: 'cols', t: 'cols', num: 1, label: 'Count columns', show: p => p.mode !== 'raw', min: 2, all: 1 }, { k: 'r', t: 'col', label: 'First category column', show: p => p.mode === 'raw' }, { k: 'c', t: 'col', label: 'Second category column', show: p => p.mode === 'raw' }],
+    run(p) { const T = contingency(p), r = S.chiAssoc(T.tab), is22 = T.tab.length === 2 && T.tab[0].length === 2; return { lines: [`Table size: ${T.tab.length} × ${T.tab[0].length}. Smallest expected count: ${fmt(r.minE, 2)}; ${r.small} of ${r.cells} below 5.`, !is22 && r.small ? 'For bigger tables, merge categories until expected counts reach 5.' : ''], suggest: is22 && r.small ? 'yes' : 'no', why: is22 && r.small ? 'A 2 × 2 table with small expected counts.' : is22 ? 'All expected counts are 5 or more.' : 'Not a 2 × 2 table.' }; }
+  },
+  trendres: {
+    intro: 'I’ll fit a straight line through time and test the scatter around it (the residuals) for normality.',
+    inputs: [{ k: 'y', t: 'col', num: 1, label: 'Values' }, { k: 't', t: 'col', num: 1, label: 'Time (optional)', opt0: 'Row order' }],
+    run(p) {
+      let x, y; if (p.t) ({ x, y } = pairs(p.t, p.y, 4)); else { y = vals(p.y, 4); x = y.map((_, i) => i + 1); }
+      const lr = S.linreg(x, y), [l, ok] = swLine('Residuals around the line', lr.res), out = lr.stdRes.filter(v => Math.abs(v) > 3).length;
+      return { lines: [l, out ? `${out} value(s) lie more than 3 standard errors from the line: outliers.` : 'No extreme outliers.'], suggest: ok && !out ? 'yes' : ok === null ? null : 'no', why: ok && !out ? 'Linear regression is reasonable; Mann-Kendall would also be fine.' : 'Mann-Kendall is the safer choice.' };
+    }
+  }
+};
+
+// ---------- state ----------
+const st = { data: null, src: null, help: store.get('help', true), alpha: store.get('alpha', 0.05), test: store.get('test', 'desc'), params: {}, flow: { stack: [], node: 'start', flags: {}, unsure: false, ck: {}, ckRes: null, ckErr: null }, out: null };
+const TEST = id => TESTS.find(t => t.id === id);
+const PRESETS = { 'Doline positions': { nn: { area: 100 } }, 'Households without a car': { moran: { v: 'Pct_no_car', wm: 'grid', row: 'Row', col: 'Col', lab: 'Zone' } }, 'Annual rainfall': { trend: { y: 'Rainfall_mm', t: 'Year' }, magfreq: { y: 'Peak_flow_cumecs', lab: 'Year' } }, 'Infiltration rate': { anova: { layout: 'long' }, kw: { layout: 'long' }, t_ind: { layout: 'long' }, mw: { layout: 'long' } }, 'Employment by district': { lorenz: { a: 'Services', b: 'Farming' } }, 'Land use by slope': { chi_assoc: { cols: ['Woodland', 'Arable', 'Pasture'] } }, 'Commuter flows': { gravity: { lab: 'Pair', f: 'Commuters' } }, 'Shops counted': { quadrat: { c: 'Shops' } }, 'River survey': { linreg: { x: 'Distance_km', y: 'Pebble_mm' }, pearson: { x: 'Distance_km', y: 'Width_m' }, spearman: { x: 'Distance_km', y: 'Pebble_mm' } } };
+const GUESS = { x: /^(x|east|easting|x_)/i, y: /^(y|north|northing|y_)/i, row: /^row/i, col: /^col/i, t: /year|date|time/i, id: /^(zone|id|area)/i };
+
+// ---------- columns & defaults ----------
+function colsInfo() { return st.data ? st.data.headers.map((h, i) => ({ h, i, p: profile(i), l: st.data.letters[i] })) : []; }
+let INFO = [];
+function defaults(inputs, P, presetKey) {
+  const preset = presetKey && st.src && Object.entries(PRESETS).find(([k]) => st.src.name.startsWith(k));
+  const pre = preset && preset[1][presetKey] || {};
+  const used = new Set(), nums = INFO.filter(c => c.p.numeric).map(c => c.h), cats = INFO.filter(c => !c.p.numeric && c.p.kind !== 'empty').map(c => c.h);
+  inputs.forEach(inp => {
+    if (P[inp.k] !== undefined) { if (inp.t === 'col') used.add(P[inp.k]); return; }
+    if (pre[inp.k] !== undefined) { P[inp.k] = pre[inp.k]; if (inp.t === 'col') used.add(pre[inp.k]); return; }
+    if (inp.t === 'sel') P[inp.k] = inp.def;
+    else if (inp.t === 'num') P[inp.k] = inp.def ?? '';
+    else if (inp.t === 'cols') P[inp.k] = nums.filter(h => !used.has(h)).slice(0, inp.all ? 8 : Math.max(1, inp.min || 1));
+  });
+  inputs.forEach(inp => {
+    if (inp.t !== 'col' || P[inp.k] !== undefined) return;
+    const g = GUESS[inp.k] && INFO.find(c => GUESS[inp.k].test(c.h) && !used.has(c.h));
+    if (g) { P[inp.k] = g.h; used.add(g.h); return; }
+    if (inp.opt0) { P[inp.k] = (/names|labels|ID/.test(inp.label) && cats[0]) || ''; return; }
+    const pool = inp.num ? nums : (cats.length ? cats : nums), pick = pool.find(h => !used.has(h)) || pool[0] || '';
+    P[inp.k] = pick; used.add(pick);
+  });
+  return P;
+}
+function inputHTML(inp, P, scope) {
+  if (inp.show && !inp.show(P)) return '';
+  const id = `${scope}-${inp.k}`, hint = inp.hint ? `<small class="help">${esc(inp.hint)}</small>` : '';
+  if (inp.t === 'sel') return `<label class="fld" for="${id}"><span>${esc(inp.label)}</span><select id="${id}" data-k="${inp.k}">${inp.opt.map(([v, l]) => `<option value="${esc(v)}"${String(P[inp.k]) === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${hint}</label>`;
+  if (inp.t === 'num') return `<label class="fld" for="${id}"><span>${esc(inp.label)}</span><input id="${id}" data-k="${inp.k}" type="number" step="any" inputmode="decimal" value="${esc(P[inp.k])}">${hint}</label>`;
+  const list = INFO.filter(c => !inp.num || c.p.numeric);
+  const show = list.length ? list : INFO;
+  if (inp.t === 'col') return `<label class="fld" for="${id}"><span>${esc(inp.label)}</span><select id="${id}" data-k="${inp.k}">${inp.opt0 ? `<option value="">${esc(inp.opt0)}</option>` : ''}${show.map(c => `<option value="${esc(c.h)}"${P[inp.k] === c.h ? ' selected' : ''}>${esc(c.l)}: ${esc(c.h)}</option>`).join('')}</select>${hint}</label>`;
+  return `<fieldset class="fld"><legend>${esc(inp.label)}</legend><div class="chips">${show.map(c => `<label class="chip"><input type="checkbox" data-k="${inp.k}" value="${esc(c.h)}"${(P[inp.k] || []).includes(c.h) ? ' checked' : ''}><span>${esc(c.l)}: ${esc(c.h)}</span></label>`).join('')}</div>${hint}</fieldset>`;
+}
+function readForm(form, P) {
+  $$('[data-k]', form).forEach(el => {
+    const k = el.dataset.k;
+    if (el.type === 'checkbox') { if (!readForm.seen.has(k)) { P[k] = []; readForm.seen.add(k); } if (el.checked) P[k].push(el.value); }
+    else P[k] = el.value;
+  });
+  readForm.seen = new Set();
+}
+readForm.seen = new Set();
+
+// ---------- data view ----------
+function setData(d, src) {
+  if (!d || !d.headers.length) { msg('No data found. Is the sheet empty?', 1); return; }
+  st.data = d; st.src = src; st.params = {}; st.out = null; st.flow.ck = {}; st.flow.ckRes = null;
+  INFO = colsInfo(); renderData(); renderRun(); renderFlow();
+}
+function msg(t, bad) { const m = $('#dataMsg'); m.textContent = t; m.className = bad ? 'msg bad' : 'msg'; }
+function renderData() {
+  const d = st.data, s = st.src;
+  $('#status').textContent = d ? `${s.name}${s.sheet ? ' › ' + s.sheet : ''} · ${d.rows.length} rows × ${d.headers.length} columns` : 'No data loaded';
+  $('#sheetRow').hidden = !(s && s.sheets && s.sheets.length > 1);
+  if (s && s.sheets) $('#sheetSel').innerHTML = s.sheets.map(n => `<option${n === s.sheet ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  $('#optRow').hidden = !(s && s.grid);
+  if (!d) return;
+  msg(s.note ? s.note + (s.sample ? ' Sample data, made up for practice.' : '') : `Loaded ${d.rows.length} rows${d.headerRow ? `; headings taken from row ${d.headerRow}` : '; no heading row, so columns are named by letter'}.`);
+  $('#cols').innerHTML = INFO.map(c => `<div class="colcard k-${c.p.kind}"><b>${esc(c.l)}: ${esc(c.h)}</b><span class="tag">${KIND[c.p.kind]}</span><small>${c.p.n} values${c.p.missing ? `, ${c.p.missing} blank` : ''}${c.p.numeric && c.p.nums.length ? ` · ${fmt(Math.min(...c.p.nums))} to ${fmt(Math.max(...c.p.nums))} · mean ${fmt(S.mean(c.p.nums))}` : c.p.levels ? ` · ${c.p.levels} categories` : ''}</small></div>`).join('');
+  const rows = d.rows.slice(0, 200);
+  $('#preview').innerHTML = `<table><thead><tr><th>#</th>${d.headers.map((h, i) => `<th><span class="let">${esc(d.letters[i])}</span> ${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr><td class="rn">${i + 1}</td>${r.map(v => `<td>${v === null ? '' : esc(typeof v === 'number' ? fmt(v, 6) : v)}</td>`).join('')}</tr>`).join('')}</tbody></table>${d.rows.length > 200 ? `<p class="muted">Showing the first 200 of ${d.rows.length} rows.</p>` : ''}`;
+}
+function loadGrid(grid, name, extra = {}) {
+  const src = { name, grid, ...extra }, opt = { head: $('#headSel').value, headerRow: +$('#hdrRow').value || 0, colOff: extra.colOff, rowOff: extra.rowOff };
+  setData(buildData(grid, opt), src);
+}
+function reparse() { if (st.src && st.src.grid) loadGrid(st.src.grid, st.src.name, { sheets: st.src.sheets, sheet: st.src.sheet, wb: st.src.wb, colOff: st.src.colOff, rowOff: st.src.rowOff }); }
+function sheetGrid(wb, name) {
+  const ws = wb.Sheets[name]; if (!ws || !ws['!ref']) return { grid: [], colOff: 0, rowOff: 0 };
+  const rg = XLSX.utils.decode_range(ws['!ref']);
+  return { grid: XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true }), colOff: rg.s.c, rowOff: rg.s.r };
+}
+async function loadFile(f) {
+  if (!f) return;
+  msg('Reading ' + f.name + '…');
+  try {
+    const isText = /\.(csv|tsv|txt)$/i.test(f.name);
+    if (!window.XLSX && !isText) { msg('The Excel reader has not loaded (it needs an internet connection the first time). Save the sheet as CSV, or copy the cells and paste them below.', 1); return; }
+    if (isText && !window.XLSX) { loadGrid(parseText(await f.text()), f.name); return; }
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const names = wb.SheetNames.filter(n => wb.Sheets[n] && wb.Sheets[n]['!ref']);
+    need(names.length, 'This workbook has no sheets with data.');
+    const g = sheetGrid(wb, names[0]);
+    loadGrid(g.grid, f.name, { sheets: names, sheet: names[0], wb, colOff: g.colOff, rowOff: g.rowOff });
+  } catch (e) { msg('Could not read ' + f.name + ': ' + (e.message || e) + '. If it is an old or password-protected file, open it in Excel and save as .xlsx or CSV.', 1); }
+}
+function loadSample(i) { const s = SAMPLES[i]; setData(buildData([s.headers, ...s.rows], { head: 'yes' }), { name: s.name, note: s.note, sample: true }); }
+
+// ---------- run view ----------
+function renderRun() {
+  const cats = [...new Set(TESTS.map(t => t.cat))];
+  $('#testList').innerHTML = cats.map(c => `<h3>${esc(c)}</h3>${TESTS.filter(t => t.cat === c).map(t => `<button class="tl${t.id === st.test ? ' on' : ''}" data-test="${t.id}" aria-current="${t.id === st.test}">${esc(t.name)}${t.guide ? `<small>Guide ${t.guide}</small>` : ''}</button>`).join('')}`).join('');
+  const t = TEST(st.test) || TESTS[0], P = st.params[t.id] || (st.params[t.id] = {});
+  defaults(t.inputs, P, t.id);
+  $('#testHead').innerHTML = `<p class="cat">${esc(t.cat)}${t.guide ? ` · matches your guide ${t.guide}` : ''}</p><h2>${esc(t.name)}</h2><p class="what">${esc(t.what)}</p>`;
+  const h = t.help;
+  $('#testHelp').innerHTML = `<div class="hcol"><h4>Data you need</h4><ul>${h.need.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${h.layout ? `<h4>Layout in Excel</h4><p class="lay">${esc(h.layout)}</p>` : ''}</div><div class="hcol">${h.hyp ? `<h4>Hypotheses</h4><ul>${h.hyp.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${h.check ? `<h4>Check before you trust it</h4><ul>${h.check.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+  $('#form').innerHTML = st.data ? t.inputs.map(i => inputHTML(i, P, 't')).join('') : '<p>Load some data first, on the <a href="#data">Your data</a> tab.</p>';
+  $('#alpha').value = String(st.alpha);
+  renderOut();
+}
+function runTest() {
+  const t = TEST(st.test), P = st.params[t.id];
+  try { st.out = { id: t.id, res: t.run(P, st.alpha) }; }
+  catch (e) { st.out = { id: t.id, err: e instanceof UserError ? e.message : 'Something went wrong with this calculation (' + e.message + '). Check the columns you chose hold numbers.' }; if (!(e instanceof UserError)) console.error(e); }
+  renderOut(); $('#out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+const cell = v => v && typeof v === 'object' ? `<td class="${v.c}">${esc(v.v)}</td>` : `<td>${esc(v)}</td>`;
+function renderOut() {
+  const o = st.out, el = $('#out');
+  if (!o || o.id !== st.test) { el.innerHTML = ''; return; }
+  if (o.err) { el.innerHTML = `<div class="err" role="alert"><b>Can’t run this yet.</b> ${esc(o.err)}</div>`; return; }
+  const r = o.res;
+  el.innerHTML = `${r.verdict ? `<div class="verdict ${r.verdict.sig ? 'sig' : 'ns'}"><span>${r.verdict.sig ? 'Significant' : 'Not significant'} at ${st.alpha}</span><b>${esc(r.verdict.text)}</b></div>` : ''}
+  <div class="kstats">${r.stats.map(([l, v]) => `<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>${r.html || ''}
+  <div class="resgrid">${r.chart ? `<figure class="chart">${r.chart}${r.caption ? `<figcaption>${esc(r.caption)}</figcaption>` : ''}</figure>` : ''}<div class="interp"><h4>What it means</h4>${r.text.filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}${r.report ? `<h4>Write-up</h4><blockquote id="rep">${esc(r.report)}</blockquote>` : ''}<div class="btns"><button class="btn2" id="copyRep" ${r.report ? '' : 'hidden'}>Copy write-up</button><button class="btn2" id="copyAll">Copy all results</button></div><p class="muted" id="copied" role="status"></p></div></div>
+  ${(r.tables || []).map(tb => { const body = `<div class="scroll"><table><thead><tr>${tb.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${tb.rows.map(rw => `<tr>${rw.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`; return tb.rows.length > 14 ? `<details class="tbl"><summary>${esc(tb.title)} (${tb.rows.length} rows)</summary>${body}</details>` : `<div class="tbl"><h4>${esc(tb.title)}</h4>${body}</div>`; }).join('')}`;
+}
+function resultText() {
+  const t = TEST(st.test), r = st.out.res, lines = [t.name, ''];
+  if (r.verdict) lines.push(r.verdict.text, '');
+  r.stats.forEach(([l, v]) => lines.push(`${l}: ${v}`)); lines.push('');
+  r.text.filter(Boolean).forEach(x => lines.push(x)); if (r.report) lines.push('', 'Write-up: ' + r.report);
+  (r.tables || []).forEach(tb => { lines.push('', tb.title, tb.head.join('\t')); tb.rows.forEach(rw => lines.push(rw.map(c => c && typeof c === 'object' ? c.v : c).join('\t'))); });
+  return lines.join('\n');
+}
+function copy(text) {
+  const done = ok => { $('#copied').textContent = ok ? 'Copied. Paste into Word or Excel.' : 'Copying was blocked: select the text and press Ctrl+C (Cmd+C on a Mac).'; };
+  try { navigator.clipboard.writeText(text).then(() => done(1), () => done(0)); } catch (e) { done(0); }
+}
+
+// ---------- flowchart view ----------
+function resolve(next) { if (typeof next === 'function') next = next(st.flow.flags); let flags = null; if (Array.isArray(next)) { flags = next[1]; next = next[0]; } return { next, flags }; }
+function go(label, next) {
+  const F = st.flow, { next: n, flags } = resolve(next);
+  F.stack.push({ node: F.node, label, flags: { ...F.flags } });
+  if (flags) Object.assign(F.flags, flags);
+  F.node = typeof n === 'string' ? n : n; F.unsure = false; F.ckRes = null; F.ckErr = null;
+  renderFlow(); $('#qcard').focus();
+}
+function back(i) { const F = st.flow, s = F.stack[i]; F.stack = F.stack.slice(0, i); F.node = s.node; F.flags = s.flags; F.unsure = false; F.ckRes = null; F.ckErr = null; renderFlow(); }
+function nodeObj(n) { return typeof n === 'string' ? FLOW[n] : n; }
+function renderFlow() {
+  const F = st.flow, N = nodeObj(F.node);
+  $('#route').innerHTML = F.stack.length ? F.stack.map((s, i) => { const q = nodeObj(s.node); return `<li><button data-back="${i}"><span>${esc(q.q)}</span><b>${esc(s.label)}</b></button></li>`; }).join('') : '<li class="muted">Your answers will appear here. Click one to change it.</li>';
+  let h = `<p class="step">Step ${F.stack.length + 1}</p>`;
+  if (N.type === 'result') {
+    const t = TEST(N.test);
+    h += `<p class="rec">Recommended test</p><h2>${esc(t.name)}</h2><p>${esc(N.why)}</p><div class="help needbox"><h4>Check your data has</h4><ul>${t.help.need.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div class="btns"><button class="btn" data-open="${t.id}">Open this test</button><button class="btn2" data-restart>Start again</button></div>`;
+  } else if (N.type === 'choice') {
+    h += `<h2>${esc(N.q)}</h2>${N.help ? `<p class="help">${esc(N.help)}</p>` : ''}<div class="opts">${N.opts.map((o, i) => `<button class="opt" data-opt="${i}">${esc(o[0])}</button>`).join('')}</div>`;
+  } else {
+    h += `<h2>${esc(N.q)}</h2>${N.help ? `<p class="help">${esc(N.help)}</p>` : ''}<div class="yn"><button class="btn yes" data-ans="yes">Yes</button><button class="btn no" data-ans="no">No</button><button class="btn2 ns${F.unsure ? ' on' : ''}" data-ans="unsure" aria-expanded="${F.unsure}">Not sure</button></div>`;
+    if (F.unsure) {
+      if (N.check) {
+        const ck = CHECKS[N.check], P = F.ck[N.check] || (F.ck[N.check] = {}); defaults(ck.inputs, P);
+        h += `<div class="check"><h3>Let’s check your data</h3><p>${esc(ck.intro)}</p>${st.data ? `<p class="muted">Using: ${esc(st.src.name)}. <a href="#data">Load different data</a>.</p><div id="ckform" class="form">${ck.inputs.map(i => inputHTML(i, P, 'c')).join('')}</div><button class="btn" data-check>Check my data</button>` : '<p>Load your data first, on the <a href="#data">Your data</a> tab.</p>'}`;
+        if (F.ckErr) h += `<div class="err" role="alert">${esc(F.ckErr)}</div>`;
+        if (F.ckRes) { const r = F.ckRes; h += `<div class="ckres" role="status">${r.lines.filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}<p class="sugg">${r.suggest ? `This suggests: <b>${r.suggest === 'yes' ? 'Yes' : 'No'}</b>. ${esc(r.why)}` : esc(r.why)}</p>${r.suggest ? `<button class="btn" data-ans="${r.suggest}">Answer ${r.suggest === 'yes' ? 'Yes' : 'No'} and continue</button>` : ''}</div>`; }
+        h += `</div>`;
+      } else h += `<div class="check"><h3>How to decide</h3><p>${esc(N.unsure)}</p></div>`;
+    }
+  }
+  $('#qcard').innerHTML = h;
+}
+
+// ---------- events ----------
+function setView(v) {
+  if (!['data', 'choose', 'run'].includes(v)) v = 'choose';
+  $$('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
+  $$('.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+}
+function setHelp(on) { st.help = on; store.set('help', on); document.body.classList.toggle('nohelp', !on); const b = $('#helpBtn'); b.setAttribute('aria-pressed', on); b.querySelector('b').textContent = on ? 'On' : 'Off'; }
+function init() {
+  setHelp(st.help);
+  $('#sample').innerHTML = '<option value="">Try a sample dataset…</option>' + SAMPLES.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('');
+  $('#helpBtn').onclick = () => setHelp(!st.help);
+  $('#file').onchange = e => loadFile(e.target.files[0]);
+  const dz = $('#drop');
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
+  dz.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+  $('#pasteGo').onclick = () => { const t = $('#paste').value; if (!t.trim()) { msg('Paste some cells first.', 1); return; } loadGrid(parseText(t), 'Pasted data'); };
+  $('#sample').onchange = e => { if (e.target.value !== '') loadSample(+e.target.value); e.target.value = ''; };
+  $('#sheetSel').onchange = e => { const s = st.src, g = sheetGrid(s.wb, e.target.value); loadGrid(g.grid, s.name, { sheets: s.sheets, sheet: e.target.value, wb: s.wb, colOff: g.colOff, rowOff: g.rowOff }); };
+  $('#headSel').onchange = reparse; $('#hdrRow').onchange = reparse;
+  $('#testList').onclick = e => { const b = e.target.closest('[data-test]'); if (!b) return; st.test = b.dataset.test; store.set('test', st.test); renderRun(); if (innerWidth < 900) $('#testHead').scrollIntoView(); };
+  $('#form').addEventListener('change', () => { const t = TEST(st.test), P = st.params[t.id]; readForm($('#form'), P); $('#form').innerHTML = t.inputs.map(i => inputHTML(i, P, 't')).join(''); });
+  $('#runBtn').onclick = runTest;
+  $('#alpha').onchange = e => { st.alpha = +e.target.value; store.set('alpha', st.alpha); if (st.out && !st.out.err) runTest(); };
+  $('#out').addEventListener('click', e => { if (e.target.id === 'copyRep') copy(st.out.res.report); if (e.target.id === 'copyAll') copy(resultText()); });
+  $('#qcard').addEventListener('click', e => {
+    const F = st.flow, N = nodeObj(F.node), b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.opt !== undefined) { const o = N.opts[+b.dataset.opt]; go(o[0], o[1]); }
+    else if (b.dataset.ans === 'unsure') { F.unsure = !F.unsure; renderFlow(); }
+    else if (b.dataset.ans) go(b.dataset.ans === 'yes' ? 'Yes' : 'No', N[b.dataset.ans]);
+    else if (b.dataset.check !== undefined) { try { F.ckErr = null; F.ckRes = CHECKS[N.check].run(F.ck[N.check]); } catch (er) { F.ckRes = null; F.ckErr = er instanceof UserError ? er.message : 'The check failed: ' + er.message; } renderFlow(); }
+    else if (b.dataset.open) { st.test = b.dataset.open; store.set('test', st.test); renderRun(); location.hash = 'run'; }
+    else if (b.dataset.restart !== undefined) { F.stack = []; F.node = 'start'; F.flags = {}; F.unsure = false; renderFlow(); }
+  });
+  $('#qcard').addEventListener('change', e => { if (!e.target.closest('#ckform')) return; const F = st.flow, N = nodeObj(F.node), P = F.ck[N.check]; readForm($('#ckform'), P); $('#ckform').innerHTML = CHECKS[N.check].inputs.map(i => inputHTML(i, P, 'c')).join(''); });
+  $('#route').onclick = e => { const b = e.target.closest('[data-back]'); if (b) back(+b.dataset.back); };
+  addEventListener('hashchange', () => setView(location.hash.slice(1)));
+  setView(location.hash.slice(1) || 'choose');
+  loadSample(0);
+  // SheetJS for .xls / .xlsx
+  const srcs = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'];
+  const lib = i => { const s = document.createElement('script'); s.src = srcs[i]; s.onload = () => { $('#xlsState').textContent = 'Excel files (.xls, .xlsx) ready.'; }; s.onerror = () => { if (i + 1 < srcs.length) lib(i + 1); else $('#xlsState').textContent = 'The Excel reader could not load. CSV files and pasting still work.'; }; document.body.appendChild(s); };
+  lib(0);
+}
+init();
+
+}
+
+</script>
+</body>
+</html>
